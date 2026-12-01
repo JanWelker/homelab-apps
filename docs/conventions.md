@@ -56,6 +56,13 @@ age and schedule come from the shared preset `renovate.json` extends
 that line, and the owner's own images move at once. `image-scan.yaml` is the
 [platform's image gate](https://homelab.wlkr.ch/development/maintenance/#ci-workflows).
 
+An own image moves without a person reading the change, so
+`image-provenance.yaml` refuses a bump whose build provenance attestation does
+not name the `main` branch of its source repository. An image joins the check
+through `SOURCES` in
+[`scripts/image-provenance.py`](https://github.com/JanWelker/homelab-apps/blob/main/scripts/image-provenance.py),
+once its build workflow attests.
+
 !!! warning "Renovate and image fields"
     A custom regex manager for an image field needs `autoReplaceStringTemplate`, or digest pinning fails with `update failure` and takes the shared `renovate/pin-dependencies` branch down with it. A field holding a bare tag has no room for a digest and needs `pinDigests: false` instead. See [Manager rules](https://homelab.wlkr.ch/development/maintenance/#manager-rules) and [renovate#24942](https://github.com/renovatebot/renovate/issues/24942).
 

@@ -1,0 +1,35 @@
+---
+# Refuses a bump of one of our own images whose build was not attested from
+# the main branch of its source repository. See docs/conventions.md
+name: Image Provenance
+permissions:
+  contents: read
+
+"on":
+  # No path filter: this check is required by the ruleset on main, and a
+  # required check that never reports leaves the pull request waiting.
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  provenance:
+    name: provenance of own images
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: head
+          persist-credentials: false
+
+      - name: Checkout main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          path: base
+          persist-credentials: false
+
+      - name: Verify changed images
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 head/scripts/image-provenance.py base head
