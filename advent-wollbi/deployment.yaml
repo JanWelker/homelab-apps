@@ -28,7 +28,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: advent-wollbi
-          image: ghcr.io/janwelker/advent-wollbi-ch:1.0.21@sha256:b519d2357679e66efc9a45dbc364a5f9ef22648aa735f0283a85b0d443af8911
+          image: ghcr.io/janwelker/advent-wollbi-ch:1.0.23@sha256:0f666905f100b9026181abc23da239f6e4fefb290cf6e282cc8d1e37f7511636
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
