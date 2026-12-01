@@ -1242,6 +1242,10 @@ so its upstream is our own — per
 <td>One Next.js process with one port and one database; the site repository's README is the whole deployment contract</td>
 </tr>
 <tr>
+<td>The image tag only moves to a build of <code>main</code></td>
+<td>Renovate merges a new tag unread; the <a href="../conventions/#2-official-upstream-sources-only">provenance check</a> refuses one built from a pull request or a branch of the site repository</td>
+</tr>
+<tr>
 <td>The namespace enforces <code>restricted</code></td>
 <td>The image is distroless and runs as uid 65532, its <code>nonroot</code> user, with a read-only root filesystem; the two things it writes, the uploads and Next.js' render cache, are volumes. There is no shell in it, so <code>kubectl exec</code> is for <code>node -e</code>, not for poking around</td>
 </tr>

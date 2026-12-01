@@ -19,6 +19,7 @@
 | Setting | Why |
 | --- | --- |
 | Plain manifests around our own image | One Next.js process with one port and one database; the site repository's README is the whole deployment contract |
+| The image tag only moves to a build of `main` | Renovate merges a new tag unread; the [provenance check](<https://homelab-apps.wlkr.ch/conventions/index.md#2-official-upstream-sources-only>) refuses one built from a pull request or a branch of the site repository |
 | The namespace enforces `restricted` | The image is distroless and runs as uid 65532, its `nonroot` user, with a read-only root filesystem; the two things it writes, the uploads and Next.js' render cache, are volumes. There is no shell in it, so `kubectl exec` is for `node -e`, not for poking around |
 | `DATABASE_URL` from `advent-wollbi-db-app`, key `uri` | Payload wants one connection string and CloudNativePG assembles it; see [the contract](<https://homelab.wlkr.ch/platform/cloudnative-pg/#the-contract>) |
 | `PAYLOAD_SECRET` from OpenBao | It signs every editor session and encrypts what Payload keeps encrypted. The `PushSecret` in `secrets.yaml` writes it once, `IfNotExists`, so a rebuilt cluster reads the same value back and nobody is logged out; see [Conventions → Real secrets come from OpenBao](<https://homelab-apps.wlkr.ch/conventions/index.md#7-real-secrets-come-from-openbao>) |
