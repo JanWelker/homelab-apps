@@ -91,8 +91,8 @@ each distinct image that is running, once, to `PUT /api/v1/bom` with
 ### False positives
 
 `false-positives.json` in the same ConfigMap names findings that are not
-findings: a project, an advisory, a component and the reason. After the
-uploads the job records each as a suppressed `FALSE_POSITIVE` analysis.
+findings: a project (`*` for all), an advisory, a component and the
+reason. The job records each as a suppressed `FALSE_POSITIVE` analysis.
 
 | Detail | Why |
 | --- | --- |
