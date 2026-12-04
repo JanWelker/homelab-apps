@@ -82,9 +82,7 @@ Every `Cluster` sets `smartShutdownTimeout: 15`, one with replicas
 flavour; the reasoning is in
 [the contract](https://homelab.wlkr.ch/platform/cloudnative-pg/#the-contract).
 
-Use the `standard` image: `system` only adds the in-core Barman Cloud the
-plugin replaces and is deprecated. Ship a `PodMonitor` instead of the
-deprecated `monitoring.enablePodMonitor`.
+Ship a `PodMonitor` instead of the deprecated `monitoring.enablePodMonitor`.
 
 Every `Cluster` gets a `backup.yaml` beside it, the
 [stanza from the platform](https://homelab.wlkr.ch/platform/cloudnative-pg/#backing-up-a-database)

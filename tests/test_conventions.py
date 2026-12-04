@@ -271,8 +271,8 @@ def test_databases_follow_the_contract(rendered):
             violations.append(f"{name}: replicas want primaryUpdateMethod: switchover")
         if spec.get("smartShutdownTimeout") != 15:
             violations.append(f"{name}: smartShutdownTimeout: 15")
-        if "-standard-" not in (spec.get("imageName") or ""):
-            violations.append(f"{name}: the standard image")
+        if "-minimal-" not in (spec.get("imageName") or ""):
+            violations.append(f"{name}: the minimal image")
         if (spec.get("monitoring") or {}).get("enablePodMonitor"):
             violations.append(f"{name}: a PodMonitor, not monitoring.enablePodMonitor")
         if namespace not in monitored:
