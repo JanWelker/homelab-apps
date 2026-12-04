@@ -1336,14 +1336,11 @@ same namespace through its external-database settings.</p>
 <code>&lt;cluster&gt;-primary</code> PodDisruptionBudget otherwise never allows an eviction,
 so a drain of that node hangs until Kured's timeout and the node is never
 rebooted.</p>
-<p>Every <code>Cluster</code> sets <code>smartShutdownTimeout: 15</code>, and one with replicas
-<code>primaryUpdateMethod: switchover</code>; the reasoning is in
-<a href="https://homelab.wlkr.ch/platform/cloudnative-pg/#the-contract">the contract</a>.
-Each application holds a connection pool, so the default smart shutdown only
-lengthens every restart and move.</p>
-<p>Use the <code>standard</code> image: <code>system</code> only adds the in-core Barman Cloud the
-plugin replaces and is deprecated. Ship a <code>PodMonitor</code> instead of the
-deprecated <code>monitoring.enablePodMonitor</code>.</p>
+<p>Every <code>Cluster</code> sets <code>smartShutdownTimeout: 15</code>, one with replicas
+<code>primaryUpdateMethod: switchover</code>, and each runs the <code>minimal-trixie</code> image
+flavour; the reasoning is in
+<a href="https://homelab.wlkr.ch/platform/cloudnative-pg/#the-contract">the contract</a>.</p>
+<p>Ship a <code>PodMonitor</code> instead of the deprecated <code>monitoring.enablePodMonitor</code>.</p>
 <p>Every <code>Cluster</code> gets a <code>backup.yaml</code> beside it, the
 <a href="https://homelab.wlkr.ch/platform/cloudnative-pg/#backing-up-a-database">stanza from the platform</a>
 with the <code>Cluster</code>'s name and namespace filled in, and the <code>plugins</code> entry
