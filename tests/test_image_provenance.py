@@ -37,12 +37,6 @@ def test_every_tracked_image_in_the_repository_names_a_source():
     )
 
 
-def test_a_main_build_is_held_to_main_and_a_tag_build_to_its_version():
-    assert image_provenance.source_ref(f"{OWN}:1.0.22@sha256:abc") == "refs/heads/main"
-    flowscape = "ghcr.io/janwelker/flowscape:0.5.1@sha256:abc"
-    assert image_provenance.source_ref(flowscape) == "refs/tags/v0.5.1"
-
-
 def test_an_image_without_a_digest_is_refused():
     assert "digest" in image_provenance.verify(f"{OWN}:1.0.22")
 

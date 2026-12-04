@@ -58,8 +58,7 @@ that line, and the owner's own images move at once. `image-scan.yaml` is the
 
 An own image moves without a person reading the change, so
 `image-provenance.yaml` refuses a bump whose build provenance attestation does
-not name the `main` branch of its source repository, or for a repository that
-releases from a tag, the version's tag on a commit `main` contains. A new own
+not name the `main` branch of its source repository. A new own
 image is added to `SOURCES` in
 [`scripts/image-provenance.py`](https://github.com/JanWelker/homelab-apps/blob/main/scripts/image-provenance.py)
 with its build workflow, which must attest; a test fails until it is.
