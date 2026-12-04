@@ -77,11 +77,10 @@ A single-instance `Cluster` sets `enablePDB: false`: the operator's
 so a drain of that node hangs until Kured's timeout and the node is never
 rebooted.
 
-Every `Cluster` sets `smartShutdownTimeout: 15`, and one with replicas
-`primaryUpdateMethod: switchover`; the reasoning is in
+Every `Cluster` sets `smartShutdownTimeout: 15`, one with replicas
+`primaryUpdateMethod: switchover`, and each runs the `minimal-trixie` image
+flavour; the reasoning is in
 [the contract](https://homelab.wlkr.ch/platform/cloudnative-pg/#the-contract).
-Each application holds a connection pool, so the default smart shutdown only
-lengthens every restart and move.
 
 Use the `standard` image: `system` only adds the in-core Barman Cloud the
 plugin replaces and is deprecated. Ship a `PodMonitor` instead of the
