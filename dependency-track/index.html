@@ -663,10 +663,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#false-positives" class="md-nav__link">
+  <a href="#analyses" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        False positives
+        Analyses
       </span>
     </span>
   </a>
@@ -1100,10 +1100,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#false-positives" class="md-nav__link">
+  <a href="#analyses" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        False positives
+        Analyses
       </span>
     </span>
   </a>
@@ -1459,10 +1459,11 @@ each distinct image that is running, once, to <code>PUT /api/v1/bom</code> with
 </tr>
 </tbody>
 </table>
-<h3 id="false-positives">False positives<a class="headerlink" href="#false-positives" title="Permanent link">&para;</a></h3>
-<p><code>false-positives.json</code> in the same ConfigMap names findings that are not
-findings: a project (<code>*</code> for all), an advisory, a component and the
-reason. The job records each as a suppressed <code>FALSE_POSITIVE</code> analysis.</p>
+<h3 id="analyses">Analyses<a class="headerlink" href="#analyses" title="Permanent link">&para;</a></h3>
+<p><code>analyses.json</code> in the same ConfigMap carries the triage's dispositions:
+per rule a project (a list, or <code>*</code> for all), advisories, a component, a
+state, justification, response and the reason. The job records them as
+analyses after the uploads.</p>
 <table>
 <thead>
 <tr>
@@ -1480,7 +1481,15 @@ reason. The job records each as a suppressed <code>FALSE_POSITIVE</code> analysi
 <td>The version moves with the image; the name is what collides</td>
 </tr>
 <tr>
-<td>A finding raised by tonight's upload is suppressed tomorrow</td>
+<td><code>FALSE_POSITIVE</code> and <code>NOT_AFFECTED</code> are suppressed, the rest stay visible</td>
+<td>Unaudited then means unread, and a finding that waits on a release keeps counting</td>
+</tr>
+<tr>
+<td>An unchanged analysis is recorded again each night</td>
+<td>Dependency-Track writes no audit trail and no notification for it</td>
+</tr>
+<tr>
+<td>A finding raised by tonight's upload is analysed tomorrow</td>
 <td>Dependency-Track analyses a BOM after it has accepted it, and the job does not wait</td>
 </tr>
 <tr>

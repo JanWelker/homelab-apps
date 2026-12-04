@@ -589,15 +589,17 @@ Every rule in `dependency-track/networkpolicy.yaml`, and why it is there. The sh
 | Runs before the platform's [`findings-history`](<https://homelab.wlkr.ch/platform/trivy-operator/#history>) job | Both read the same reports; neither depends on the other |
 | `activeDeadlineSeconds` ends the Job before `findings-history` starts | `concurrencyPolicy: Forbid` never starts tonight's run behind one still hanging on a request, and the later job reads the same reports; a run that overran is killed in time for both |
 
-### False positives
+### Analyses
 
-`false-positives.json` in the same ConfigMap names findings that are not findings: a project (`*` for all), an advisory, a component and the reason. The job records each as a suppressed `FALSE_POSITIVE` analysis.
+`analyses.json` in the same ConfigMap carries the triage's dispositions: per rule a project (a list, or `*` for all), advisories, a component, a state, justification, response and the reason. The job records them as analyses after the uploads.
 
 | Detail | Why |
 | --- | --- |
 | The job records them, not a person | An analysis belongs to one project version, so every new tag of the image arrives with the finding open again |
 | A rule names the component by PURL without its version | The version moves with the image; the name is what collides |
-| A finding raised by tonight's upload is suppressed tomorrow | Dependency-Track analyses a BOM after it has accepted it, and the job does not wait |
+| `FALSE_POSITIVE` and `NOT_AFFECTED` are suppressed, the rest stay visible | Unaudited then means unread, and a finding that waits on a release keeps counting |
+| An unchanged analysis is recorded again each night | Dependency-Track writes no audit trail and no notification for it |
+| A finding raised by tonight's upload is analysed tomorrow | Dependency-Track analyses a BOM after it has accepted it, and the job does not wait |
 | Without `VULNERABILITY_ANALYSIS_UPDATE` the job says so and succeeds | The uploads are what the job is for |
 
 ### Retired projects
