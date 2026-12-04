@@ -194,11 +194,13 @@ data:
         """(project, component, vulnerability) UUIDs a rule applies to.
 
         A suppressed finding is not listed, so a rule that has been applied
-        matches nothing the next night.
+        matches nothing the next night. A project of "*" is every project.
         """
-        name = urllib.parse.quote(rule["project"], safe="")
-        for known in dtrack("GET", f"project?name={name}&pageSize=500"):
-            if known["name"] != rule["project"]:
+        query = "project?pageSize=500&excludeInactive=true"
+        if rule["project"] != "*":
+            query += "&name=" + urllib.parse.quote(rule["project"], safe="")
+        for known in dtrack("GET", query):
+            if rule["project"] not in ("*", known["name"]):
                 continue
             for entry in dtrack("GET", f"vulnerability/project/{known['uuid']}?pageSize=5000"):
                 if entry["vulnId"] != rule["vulnerability"]:
@@ -350,7 +352,14 @@ data:
         sys.exit(main())
   # Findings that are not findings. Why each one: docs/dependency-track.md#false-positives
   false-positives.json: |
-    []
+    [
+      {
+        "project": "*",
+        "vulnerability": "ALPINE-CVE-2026-4738",
+        "component": "pkg:apk/alpine/zlib",
+        "details": "GDAL's copy of zlib contrib/infback9. Alpine's libz does not build infback9: it exports no inflateBack9."
+      }
+    ]
 ---
 apiVersion: batch/v1
 kind: CronJob
