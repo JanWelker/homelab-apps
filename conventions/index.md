@@ -29,7 +29,7 @@ The repository owner's own chart wrapping their own image is allowed, as with th
 
 Pin every version. No `latest`, no floating tags. Renovate moves them; release age and schedule come from the shared preset `renovate.json` extends (`github>JanWelker/renovate-config`), which a fork inherits unless it replaces that line, and the owner's own images move at once. `image-scan.yaml` is the [platform's image gate](<https://homelab.wlkr.ch/development/maintenance/#ci-workflows>).
 
-An own image moves without a person reading the change, so `image-provenance.yaml` refuses a bump whose build provenance attestation does not name the `main` branch of its source repository, or for a repository that releases from a tag, the version's tag on a commit `main` contains. A new own image is added to `SOURCES` in [`scripts/image-provenance.py`](<https://github.com/JanWelker/homelab-apps/blob/main/scripts/image-provenance.py>) with its build workflow, which must attest; a test fails until it is.
+An own image moves without a person reading the change, so `image-provenance.yaml` refuses a bump whose build provenance attestation does not name the `main` branch of its source repository. A new own image is added to `SOURCES` in [`scripts/image-provenance.py`](<https://github.com/JanWelker/homelab-apps/blob/main/scripts/image-provenance.py>) with its build workflow, which must attest; a test fails until it is.
 
 > [!WARNING]
 >

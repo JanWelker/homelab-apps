@@ -1320,8 +1320,7 @@ that line, and the owner's own images move at once. <code>image-scan.yaml</code>
 <a href="https://homelab.wlkr.ch/development/maintenance/#ci-workflows">platform's image gate</a>.</p>
 <p>An own image moves without a person reading the change, so
 <code>image-provenance.yaml</code> refuses a bump whose build provenance attestation does
-not name the <code>main</code> branch of its source repository, or for a repository that
-releases from a tag, the version's tag on a commit <code>main</code> contains. A new own
+not name the <code>main</code> branch of its source repository. A new own
 image is added to <code>SOURCES</code> in
 <a href="https://github.com/JanWelker/homelab-apps/blob/main/scripts/image-provenance.py"><code>scripts/image-provenance.py</code></a>
 with its build workflow, which must attest; a test fails until it is.</p>
