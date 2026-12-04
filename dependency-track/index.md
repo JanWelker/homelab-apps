@@ -68,7 +68,7 @@ Every rule in `dependency-track/networkpolicy.yaml`, and why it is there. The sh
 
 ### False positives
 
-`false-positives.json` in the same ConfigMap names findings that are not findings: a project, an advisory, a component and the reason. After the uploads the job records each as a suppressed `FALSE_POSITIVE` analysis.
+`false-positives.json` in the same ConfigMap names findings that are not findings: a project (`*` for all), an advisory, a component and the reason. The job records each as a suppressed `FALSE_POSITIVE` analysis.
 
 | Detail | Why |
 | --- | --- |
