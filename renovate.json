@@ -15,13 +15,11 @@
       "rangeStrategy": "replace"
     },
     {
-      "description": "requires-python, .python-version and the sbom-upload image name the same minor: one PR for all of them. Held at 3.14 with the homelab repository, whose tooling cannot run 3.15 yet.",
+      "description": "requires-python and .python-version must name the same minor, or uv sync fails: one PR for both.",
       "matchDepNames": [
-        "python",
-        "docker.io/library/python"
+        "python"
       ],
-      "groupName": "python",
-      "allowedVersions": "/^3\\.14([.-]|$)/"
+      "groupName": "python"
     },
     {
       "description": "The Secret Scan workflow and the pre-commit hook must run the same gitleaks, or a commit passes locally and fails CI.",
