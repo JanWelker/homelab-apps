@@ -394,57 +394,6 @@ data:
         "details": "The binary carries a pseudo-version of its own module, which sorts below every fixed release; the image is a release that has these fixes. https://homelab.wlkr.ch/operations/triage-2026-12-04/"
       },
       {
-        "project": "docker.io/library/python",
-        "component": "pkg:pypi/certifi",
-        "vulnerability": [
-          "GHSA-6q48-6c7w-9gw2",
-          "PYSEC-2026-4320"
-        ],
-        "state": "NOT_AFFECTED",
-        "justification": "CODE_NOT_REACHABLE",
-        "response": "UPDATE",
-        "details": "pip's bundled copy under pip/_vendor; the jobs run python3 on a script and never pip. https://homelab.wlkr.ch/operations/triage-2026-12-04/"
-      },
-      {
-        "project": "docker.io/library/python",
-        "component": "pkg:pypi/msgpack",
-        "vulnerability": [
-          "GHSA-6v7p-g79w-8964",
-          "GHSA-j586-36cw-2gc2",
-          "PYSEC-2026-3625"
-        ],
-        "state": "NOT_AFFECTED",
-        "justification": "CODE_NOT_REACHABLE",
-        "response": "UPDATE",
-        "details": "pip's bundled copy under pip/_vendor; the jobs run python3 on a script and never pip. https://homelab.wlkr.ch/operations/triage-2026-12-04/"
-      },
-      {
-        "project": "docker.io/library/python",
-        "component": "pkg:pypi/urllib3",
-        "vulnerability": [
-          "GHSA-8988-9cw3-xx77",
-          "GHSA-vxq7-64xx-v4gw",
-          "PYSEC-2026-4175",
-          "PYSEC-2026-4177"
-        ],
-        "state": "NOT_AFFECTED",
-        "justification": "CODE_NOT_REACHABLE",
-        "response": "UPDATE",
-        "details": "pip's bundled copy under pip/_vendor; the jobs run python3 on a script and never pip. https://homelab.wlkr.ch/operations/triage-2026-12-04/"
-      },
-      {
-        "project": "docker.io/library/python",
-        "component": "pkg:pypi/setuptools",
-        "vulnerability": [
-          "GHSA-5rjg-fvgr-3xxf",
-          "PYSEC-2025-49"
-        ],
-        "state": "NOT_AFFECTED",
-        "justification": "CODE_NOT_REACHABLE",
-        "response": "UPDATE",
-        "details": "pip's bundled copy under pip/_vendor; the jobs run python3 on a script and never pip. https://homelab.wlkr.ch/operations/triage-2026-12-04/"
-      },
-      {
         "project": [
           "ghcr.io/umami-software/umami"
         ],
@@ -590,8 +539,7 @@ data:
       {
         "project": [
           "ghcr.io/cloudnative-pg/postgresql",
-          "ghcr.io/goauthentik/server",
-          "docker.io/library/python"
+          "ghcr.io/goauthentik/server"
         ],
         "component": "pkg:deb/debian/openssl",
         "vulnerability": [
@@ -612,8 +560,7 @@ data:
       {
         "project": [
           "ghcr.io/cloudnative-pg/postgresql",
-          "ghcr.io/goauthentik/server",
-          "docker.io/library/python"
+          "ghcr.io/goauthentik/server"
         ],
         "component": "pkg:deb/debian/util-linux",
         "vulnerability": [
@@ -799,7 +746,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: sbom-upload
-              image: docker.io/library/python:3.14-slim@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604
+              image: gcr.io/distroless/python3-debian13:nonroot@sha256:72de1dda9d4c52c370e2ef2d93c28e3e1a8193c92058b7dfa42bace38a83d114
               command: ["python3", "/scripts/upload.py"]
               env:
                 - name: PYTHONDONTWRITEBYTECODE
