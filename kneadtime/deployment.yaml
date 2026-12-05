@@ -25,7 +25,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: kneadtime
-          image: ghcr.io/janwelker/knead-time-push:0.2.3@sha256:b08057c9b69628be72ca93be1cd51ba2d3a083d747616c87e9ddf56ccd8924b0
+          image: ghcr.io/janwelker/knead-time-push:0.2.4@sha256:a5e02beda978dc8cb4ad3e7e754fba0f8d8c7d985b5693dd1aa352cf661246b1
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
