@@ -37,10 +37,10 @@ spec:
             kind: ClusterSecretStore
           # The main session in Rex; see docs/claude-agents.md#configuration
           multiplexer: rex
-          # OpenAPPA guardrails on the main session; see docs/claude-agents.md#configuration
+          # OpenAPPA is off; the policy is kept for turning it on again. See docs/claude-agents.md#configuration
           appa:
-            enabled: true
-            # The live ~/.config/appa/appa.toml, copied by the appa-sync skill
+            enabled: false
+            # The last ~/.config/appa/appa.toml, copied by the appa-sync skill
             policy: |
               include = ["batteries/claude-code/appa.toml", "batteries/github/appa.toml"]
               # The policy `appa plugin install claude-code` writes for a Claude Code session.
