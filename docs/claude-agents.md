@@ -23,7 +23,7 @@ platform's.
 | Storage | One PVC per session: `$HOME`, the clone, the Claude login and the conversation history |
 | Database | None |
 | Namespace | `claude-<session>`, one per session, declared in the platform repository |
-| Secrets | `kv/claude-<session>/github`, and `kv/claude-<session>/argocd` where `argocd.enabled`, in OpenBao |
+| Secrets | `kv/claude-<session>/github`, and `kv/claude-<session>/argocd` where `modules.argocd.enabled`, in OpenBao |
 | Files | One `claude-<session>/` per session, see [Sessions](#sessions) |
 
 ## Configuration
@@ -34,16 +34,17 @@ platform's.
 | Only the directory source has a `directory.exclude` | `exclude` filters a Git directory source. An OCI chart has none, so there is nothing for `application.yaml` to be excluded from |
 | The namespace enforces `restricted` | The image runs as uid 1000 with every capability dropped and a read-only root filesystem |
 | `secrets.yaml` holds `external-secrets-vault`, the identity the `openbao-apps` store logs in as | The store then reaches `kv/claude-<session>/` and no other prefix; it grants create, read and update there, so a session's own pod could rewrite its token |
-| `claude-reader` and `claude-writer` are created in `claude-homelab` with `automountServiceAccountToken: false` | The platform binds both to the read ClusterRole cluster-wide and the write role nowhere ([Agent RBAC](https://homelab.wlkr.ch/platform/security-policies/#agent-rbac)). A pod gets a token only by setting `kubernetes.access`, which keeps the choice visible in the session's own file |
-| `kubernetes.access`, per session | Only the cluster session has a token, and a read-only one: it investigates and opens pull requests; the cluster changes through Git and ArgoCD, not through the agent. Any other session sets no access |
-| `argocd.enabled`, per session | On for the cluster session only. Lets the agent read applications with the `claude` account's token instead of guessing from the Git side. The platform binds that account to `role:readonly`, so it cannot sync. Through `argo-grpc` it also needs the `homelab-session` rule to the server pod; the chart's name rule alone gets a 403 ([agent-mooring#3](https://github.com/JanWelker/agent-mooring/issues/3)) |
-| `repos` set per session | Clones each repository once into `$HOME` and creates the GitHub token `ExternalSecret`; one token covers the list. Without repositories or `skills.repo` there is no clone, no token and no GitHub egress |
-| `skills.repo: JanWelker/claude-skills` | The private repository behind the laptop's `~/.claude/skills`, cloned into the same place and pulled at every session start, so a session runs the same skills and can push changes to them |
-| `multiplexer: rex` on `claude-homelab` | The Rex apps open `main` as native tabs over the same SSH config. Rex is proprietary and not redistributed, so the pod downloads the build the image pins from `blob.superlogical.com` on start; a failed download falls back to tmux |
-| `appa.enabled: false` on `claude-homelab` | Off: on start the pod removes OpenAPPA's hooks, MCP server and skill and runs plain `claude`. `appa.policy` keeps the last tuned policy, so turning it back on starts from there. When on: the session reads cluster state, secrets paths and private repositories and can push and post to GitHub. [OpenAPPA](https://openappa.com) checks each tool call against what the session has read, so private data does not flow to public sinks. Only the main session (and its Remote Control) runs under `clappa`; ACP and hand-started `claude` are not gated. Tune the policy with `/appa-guide` in the session, then copy it into `appa.policy` with the `appa-sync` skill: the pod installs that file over `~/.config/appa/appa.toml` on every start, so a change made only on the PVC lasts until the next restart |
-| `egm.enabled: true` on `claude-homelab` | The [Elephant-Goldfish Model](https://egm.dev) plugin (`/egm:egm-brainstorm`, `/egm:egm-draft`, `/egm:egm-review`, `/egm:egm-drift-report`) for designing changes and reviewing them with fresh-context subagents. The pod installs the release the image pins on start, so the version moves with the chart |
-| `extraEgressFQDNs` per session | A session reaches the package registries its own build needs, and no others |
-| `targetRevision` is the only version | The chart's `appVersion` is the Claude Code version and its packaged values pin the image by digest, so a Claude Code or base-image release is a chart release and a re-pushed tag cannot change a running session |
+| `claude-reader` and `claude-writer` are created in `claude-homelab` with `automountServiceAccountToken: false` | The platform binds both to the read ClusterRole cluster-wide and the write role nowhere ([Agent RBAC](https://homelab.wlkr.ch/platform/security-policies/#agent-rbac)). A pod gets a token only by setting `rbac.access`, which keeps the choice visible in the session's own file |
+| `rbac.access`, per session, with `rbac.serviceAccountName: claude-reader` and `rbac.create: false` | Only the cluster session has a token, and a read-only one: it investigates and opens pull requests; the cluster changes through Git and ArgoCD, not through the agent. Any other session sets no access |
+| `modules.argocd.enabled`, per session | On for the cluster session only. Lets the agent read applications with the `claude` account's token instead of guessing from the Git side. The platform binds that account to `role:readonly`, so it cannot sync. Through `argo-grpc` it also needs the `homelab-session` rule to the server pod; the chart's name rule alone gets a 403 ([agent-mooring#3](https://github.com/JanWelker/agent-mooring/issues/3)) |
+| `modules.repos.list` set per session, with `modules.github` | Clones each repository once into `$HOME` and creates the GitHub token `ExternalSecret`; one token covers the list. Without the `repos`, `skills` and `github` modules there is no clone, no token and no GitHub egress |
+| `modules.skills.repo: JanWelker/claude-skills` | The private repository behind the laptop's `~/.claude/skills`, cloned into the same place and pulled at every session start, so a session runs the same skills and can push changes to them |
+| `modules.rex.enabled: true` on `claude-homelab` | The Rex apps open `main` as native tabs over the same SSH config. Rex is proprietary and not redistributed, so the pod downloads the build the image pins from `blob.superlogical.com` on start; a failed download falls back to tmux |
+| `modules.openappa.enabled: false` on `claude-homelab` | Off: on start the pod removes OpenAPPA's hooks, MCP server and skill and runs plain `claude`. `modules.openappa.policy` keeps the last tuned policy, so turning it back on starts from there. When on: the session reads cluster state, secrets paths and private repositories and can push and post to GitHub. [OpenAPPA](https://openappa.com) checks each tool call against what the session has read, so private data does not flow to public sinks. Only the main session (and its Remote Control) runs under `clappa`; ACP and hand-started `claude` are not gated. Tune the policy with `/appa-guide` in the session, then copy it into `appa.policy` with the `appa-sync` skill: the pod installs that file over `~/.config/appa/appa.toml` on every start, so a change made only on the PVC lasts until the next restart |
+| `modules.egm.enabled: true` on `claude-homelab` | The [Elephant-Goldfish Model](https://egm.dev) plugin (`/egm:egm-brainstorm`, `/egm:egm-draft`, `/egm:egm-review`, `/egm:egm-drift-report`) for designing changes and reviewing them with fresh-context subagents. The pod installs the release the image pins on start, so the version moves with the chart |
+| `extraEgress` per session | A session reaches the package registries its own build needs, and no others |
+| `targetRevision` is the chart and image version | From 1.0 the chart version is the image version, and its packaged values pin the image by digest, so a re-pushed tag cannot change a running session. Claude Code is fetched and verified at pod start in the version of `modules.claude-code.version`, by default the one the chart release was tested with |
+| `persistence.existingClaim: claude-homelab` | The home volume of the 0.x release. The 1.0 chart names its objects `mooring-<session>`; the claim keeps the old name, so the repositories, the login and the SSH host keys carry over |
 | TLS ends in a proxy sidecar from the same image, with a per-session `Certificate` | Cilium's Gateway only passes `TLSRoute` traffic through, it cannot terminate it; sshd itself listens on loopback only |
 | `resources` in each session's values | An agent idles between prompts; the chart's default request does not fit beside the rest of the workers. The limit leaves room for builds and subagents |
 | `ssh.authorizedKeys` holds one key per session, used for nothing else | The listener is on the public Gateway, so a key is a login from the Internet; a leaked key opens its own session only, not the one with the homelab write token. Public keys are not secret; the private ones are guarded like the laptop itself |
@@ -62,7 +63,7 @@ Every rule in
 rollout and debugging are in
 [Security Policies](https://homelab.wlkr.ch/platform/security-policies/#network-policies).
 The names an agent may reach live in each session's own policy, rendered by
-the chart from its values (`extraEgressFQDNs` adds to them).
+the chart from its values (`extraEgress` adds to them).
 
 | Rule | Why |
 | --- | --- |
@@ -127,7 +128,7 @@ session's ConfigMap; the session appears in the Claude apps as
 None is generated: each comes from an account outside the cluster. In the
 platform repository, `make claude-session-pat SESSION=<session>` writes a
 session's token and `make bao-secrets` the Argo CD one. Both are read through
-the `openbao-apps` store (`secretStore` in each session's values) as the
+the `openbao-apps` store (`secrets.externalSecrets.store` in each session's values) as the
 session's own namespace, which reaches `kv/claude-<session>/` and nothing
 else — see
 [Kubernetes auth](https://homelab.wlkr.ch/platform/openbao/#kubernetes-auth).
@@ -182,9 +183,10 @@ The `claude-session` skill walks through these steps.
 3. Copy `claude-homelab/` to `claude-<session>/` without
    `serviceaccounts.yaml`, and replace the old name in `secrets.yaml` and
    `networkpolicy.yaml`.
-4. In `application.yaml`, change `metadata.name`, `session`, `repos`, the
-   access toggles, `extraEgressFQDNs`, the directory source's `path` and
-   `destination.namespace`, keep `skills.repo`, and put the session's own key
+4. In `application.yaml`, change `metadata.name`, `session`, `modules.repos.list`, the
+   access toggles, `extraEgress`, `persistence.existingClaim` (drop it for a
+   new session), the `remoteKey` paths, the directory source's `path` and
+   `destination.namespace`, keep `modules.skills.repo`, and put the session's own key
    into `ssh.authorizedKeys` (see [SSH keys](#ssh-keys)).
 5. Add the session to [Sessions](#sessions) and merge. It answers at
    `<session>.ssh.wlkr.ch` once the Application is Healthy; then do the
@@ -207,7 +209,7 @@ The `claude-session` skill walks through these steps.
 
 ### Sessions without a repository
 
-Leave `repos` and `skills.repo` empty. The pod then has no clone, no GitHub token
+Leave the `repos`, `skills` and `github` modules off. The pod then has no clone, no GitHub token
 and no GitHub egress, and the `kv/claude-<session>/github` path is not read.
 Use it for a scratch session that only needs the Claude API.
 
@@ -249,7 +251,7 @@ path works: DNS, certificate, Gateway, policy and `sshd`.
   StatefulSet.** `spec.selector` is immutable, so the sync fails and the old
   pod keeps labels that neither the chart's policy nor `homelab-session`
   selects: its Service has no endpoints and its egress drops. Delete
-  `statefulset/claude-<session>` and let Argo CD recreate it; the PVC is a
+  `statefulset/mooring-<session>` and let Argo CD recreate it; the PVC is a
   separate chart resource and stays.
 - **The merge gate is advisory.** The session tokens are the owner's own
   fine-grained tokens and the rulesets require no approval, so a session can

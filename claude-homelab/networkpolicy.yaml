@@ -65,7 +65,7 @@ spec:
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: agent-mooring
-      app.kubernetes.io/instance: claude-homelab
+      app.kubernetes.io/instance: mooring-homelab
   egress:
     - toCIDRSet:
         - cidr: 0.0.0.0/0

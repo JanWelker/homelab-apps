@@ -38,19 +38,20 @@ AGENT_CHART = (
 )
 SOMUCH_CHART = "the chart renders it with no value to change it; somuch-cloud, as #231 noted"
 SESSIONS = ("homelab",)
+SESSION_POLICIES = {
+    f"claude-{s}: CiliumNetworkPolicy claude-{s}/mooring-{s}": AGENT_CHART for s in SESSIONS
+}
 SEED_REDIRECT = "the /seed rule only redirects; the page rule sets the headers"
 
 # Exceptions, by the identifier each check prints, with the reason.
 ALLOWED = {
-    "policy-wave": {
-        f"claude-{s}: CiliumNetworkPolicy claude-{s}/claude-{s}": AGENT_CHART for s in SESSIONS
-    },
+    "policy-wave": {**SESSION_POLICIES},
     "probe-entities": {
-        **{f"claude-{s}: CiliumNetworkPolicy claude-{s}/claude-{s}": AGENT_CHART for s in SESSIONS},
+        **SESSION_POLICIES,
         "shot-bridge: CiliumNetworkPolicy shot-bridge/shot-bridge": SOMUCH_CHART,
     },
     "dns-rules": {
-        **{f"claude-{s}: CiliumNetworkPolicy claude-{s}/claude-{s}": AGENT_CHART for s in SESSIONS},
+        **SESSION_POLICIES,
         "extractor-admin: CiliumNetworkPolicy extractor-admin/extractor-admin": SOMUCH_CHART,
         "shot-bridge: CiliumNetworkPolicy shot-bridge/shot-bridge": SOMUCH_CHART,
     },
