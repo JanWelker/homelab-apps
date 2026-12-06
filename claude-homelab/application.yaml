@@ -37,6 +37,9 @@ spec:
             kind: ClusterSecretStore
           # The main session in Rex; see docs/claude-agents.md#configuration
           multiplexer: rex
+          # The Elephant-Goldfish Model plugin; see docs/claude-agents.md#configuration
+          egm:
+            enabled: true
           # OpenAPPA is off; the policy is kept for turning it on again. See docs/claude-agents.md#configuration
           appa:
             enabled: false
