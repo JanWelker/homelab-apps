@@ -1438,6 +1438,10 @@ platform's.</p>
 <td>Off: on start the pod removes OpenAPPA's hooks, MCP server and skill and runs plain <code>claude</code>. <code>appa.policy</code> keeps the last tuned policy, so turning it back on starts from there. When on: the session reads cluster state, secrets paths and private repositories and can push and post to GitHub. <a href="https://openappa.com">OpenAPPA</a> checks each tool call against what the session has read, so private data does not flow to public sinks. Only the main session (and its Remote Control) runs under <code>clappa</code>; ACP and hand-started <code>claude</code> are not gated. Tune the policy with <code>/appa-guide</code> in the session, then copy it into <code>appa.policy</code> with the <code>appa-sync</code> skill: the pod installs that file over <code>~/.config/appa/appa.toml</code> on every start, so a change made only on the PVC lasts until the next restart</td>
 </tr>
 <tr>
+<td><code>egm.enabled: true</code> on <code>claude-homelab</code></td>
+<td>The <a href="https://egm.dev">Elephant-Goldfish Model</a> plugin (<code>/egm:egm-brainstorm</code>, <code>/egm:egm-draft</code>, <code>/egm:egm-review</code>, <code>/egm:egm-drift-report</code>) for designing changes and reviewing them with fresh-context subagents. The pod installs the release the image pins on start, so the version moves with the chart</td>
+</tr>
+<tr>
 <td><code>extraEgressFQDNs</code> per session</td>
 <td>A session reaches the package registries its own build needs, and no others</td>
 </tr>
