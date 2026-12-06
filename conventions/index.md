@@ -23,7 +23,7 @@ The ApplicationSet fails the whole set rather than generate a workload in the `i
 
 ### 2\. Official upstream sources only
 
-The vendor's own Helm chart, or the vendor's own container image, never a repackager's. Dependency-Track publishes its own chart; Home Assistant publishes none, so it is plain manifests around the official `ghcr.io/home-assistant/home-assistant` image. A chart from a new repository needs the `apps` project's `sourceRepos` and the repo-server's egress policy extended in the platform first, or the Application reads `ComparisonError` ([Projects](<https://homelab.wlkr.ch/platform/argocd/#projects>)).
+The vendor's own Helm chart, or the vendor's own container image, never a repackager's. Dependency-Track publishes its own chart; Umami publishes none, so it is plain manifests around the official `ghcr.io/umami-software/umami` image. A chart from a new repository needs the `apps` project's `sourceRepos` and the repo-server's egress policy extended in the platform first, or the Application reads `ComparisonError` ([Projects](<https://homelab.wlkr.ch/platform/argocd/#projects>)).
 
 The repository owner's own chart wrapping their own image is allowed, as with the Flowscape images and the `agent-mooring` chart.
 

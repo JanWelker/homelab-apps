@@ -19,7 +19,6 @@ platform underneath is documented at https://homelab.wlkr.ch/.
 - [Extractor admin UI](<https://homelab-apps.wlkr.ch/extractor-admin/index.md>)
 - [Wollbi-Fescht](<https://homelab-apps.wlkr.ch/fest-wollbi/index.md>)
 - [Flowscape](<https://homelab-apps.wlkr.ch/flowscape/index.md>)
-- [Home Assistant](<https://homelab-apps.wlkr.ch/home-assistant/index.md>)
 - [Knead Time](<https://homelab-apps.wlkr.ch/kneadtime/index.md>)
 - [OpenCloud](<https://homelab-apps.wlkr.ch/opencloud/index.md>)
 - [Shot Timer bridge](<https://homelab-apps.wlkr.ch/shot-bridge/index.md>)

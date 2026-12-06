@@ -318,22 +318,6 @@
   
   
     <li class="md-tabs__item">
-      <a href="../home-assistant/" class="md-tabs__link">
-        
-  
-  Home Assistant
-
-      </a>
-    </li>
-  
-
-      
-        
-  
-  
-  
-  
-    <li class="md-tabs__item">
       <a href="../kneadtime/" class="md-tabs__link">
         
   
@@ -855,32 +839,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../home-assistant/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Home Assistant
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../kneadtime/" class="md-nav__link">
         
   
@@ -1306,9 +1264,9 @@ because their OCI chart source has no directory to act on; see
 workload has no business reaching.</p>
 <h3 id="2-official-upstream-sources-only">2. Official upstream sources only<a class="headerlink" href="#2-official-upstream-sources-only" title="Permanent link">&para;</a></h3>
 <p>The vendor's own Helm chart, or the vendor's own container image, never a
-repackager's. Dependency-Track publishes its own chart; Home Assistant publishes
+repackager's. Dependency-Track publishes its own chart; Umami publishes
 none, so it is plain manifests around the official
-<code>ghcr.io/home-assistant/home-assistant</code> image. A chart from a new repository
+<code>ghcr.io/umami-software/umami</code> image. A chart from a new repository
 needs the <code>apps</code> project's <code>sourceRepos</code> and the repo-server's egress policy
 extended in the platform first, or the Application reads <code>ComparisonError</code>
 (<a href="https://homelab.wlkr.ch/platform/argocd/#projects">Projects</a>).</p>

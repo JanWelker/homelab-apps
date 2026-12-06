@@ -316,22 +316,6 @@
   
   
     <li class="md-tabs__item">
-      <a href="../home-assistant/" class="md-tabs__link">
-        
-  
-  Home Assistant
-
-      </a>
-    </li>
-  
-
-      
-        
-  
-  
-  
-  
-    <li class="md-tabs__item">
       <a href="../kneadtime/" class="md-tabs__link">
         
   
@@ -619,32 +603,6 @@
     
   
   Flowscape
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../home-assistant/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Home Assistant
 
     
   </span>
@@ -1161,7 +1119,7 @@
 
 <h1 id="umami">Umami<a class="headerlink" href="#umami" title="Permanent link">&para;</a></h1>
 <p><a href="https://umami.is/">Umami</a> counts the visits to every site: the two
-documentation sites, the GitHub Pages projects and Home Assistant.
+documentation sites and the GitHub Pages projects.
 It sets no cookie and stores no address, so the sites need no consent banner.
 Upstream publishes an image and no chart, so <code>umami/</code> is plain manifests
 around the official image, per
@@ -1358,10 +1316,6 @@ page there.</p>
 <tr>
 <td>A SvelteKit or Vite site on GitHub Pages</td>
 <td><code>src/app.html</code> or <code>index.html</code></td>
-</tr>
-<tr>
-<td><a href="../home-assistant/">Home Assistant</a></td>
-<td><code>frontend.extra_module_url</code> in <code>configuration.yaml</code>, pointing at a module in the ConfigMap that appends the <code>&lt;script&gt;</code> tag; a module is loaded through <code>import()</code>, which is not how the tracker expects to be run</td>
 </tr>
 </tbody>
 </table>
