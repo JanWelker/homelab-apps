@@ -5,7 +5,7 @@ metadata:
   name: claude-homelab
   namespace: argocd
 spec:
-  project: apps
+  project: sessions
   sources:
     # An OCI chart, so its source has no directory to exclude application.yaml from.
     # Why each value is what it is: docs/claude-agents.md#configuration

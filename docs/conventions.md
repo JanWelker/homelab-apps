@@ -36,7 +36,10 @@ because their OCI chart source has no directory to act on; see
 
 The ApplicationSet fails the whole set rather than generate a workload in the
 `infra` or `system` project, which are authorised against destinations a
-workload has no business reaching.
+workload has no business reaching. A `claude-<session>` directory names
+`sessions` instead: that project deploys into the `claude-*` namespaces and
+nowhere else, and `apps` cannot reach them
+([Claude agents](claude-agents.md)).
 
 ### 2. Official upstream sources only
 
