@@ -139,16 +139,6 @@
       "reviewers": [
         "JanWelker"
       ]
-    },
-    {
-      "description": "Home Assistant versions its releases as calendar dates, which semver reads as a major bump every month. Without this every routine release would wait for a human and none of them would ever be automerged.",
-      "matchDatasources": [
-        "docker"
-      ],
-      "matchPackageNames": [
-        "ghcr.io/home-assistant/home-assistant"
-      ],
-      "versioning": "regex:^(?<major>\\d{4})\\.(?<minor>\\d{1,2})\\.(?<patch>\\d+)$"
     }
   ],
   "pre-commit": {

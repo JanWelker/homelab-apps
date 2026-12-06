@@ -41,9 +41,9 @@ workload has no business reaching.
 ### 2. Official upstream sources only
 
 The vendor's own Helm chart, or the vendor's own container image, never a
-repackager's. Dependency-Track publishes its own chart; Home Assistant publishes
+repackager's. Dependency-Track publishes its own chart; Umami publishes
 none, so it is plain manifests around the official
-`ghcr.io/home-assistant/home-assistant` image. A chart from a new repository
+`ghcr.io/umami-software/umami` image. A chart from a new repository
 needs the `apps` project's `sourceRepos` and the repo-server's egress policy
 extended in the platform first, or the Application reads `ComparisonError`
 ([Projects](https://homelab.wlkr.ch/platform/argocd/#projects)).
