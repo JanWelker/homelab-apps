@@ -9,8 +9,8 @@ metadata:
     argocd.argoproj.io/sync-wave: "-2"
 spec:
   description: >-
-    Default-deny ingress. The Gateway reaches the TLS sidecar on 2222, the namespace
-    itself and the node's health probes.
+    Default-deny ingress. The Gateway and the node's health probes reach the TLS
+    sidecar on 2222; the namespace reaches itself.
   endpointSelector: {}
   ingress:
     - fromEndpoints:
@@ -18,6 +18,10 @@ spec:
     - fromEntities:
         - host
         - remote-node
+      toPorts:
+        - ports:
+            - port: "2222"
+              protocol: TCP
     - fromEntities:
         - ingress
       toPorts:
