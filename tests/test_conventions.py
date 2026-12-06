@@ -220,7 +220,10 @@ def test_every_application_owns_its_namespace(rendered):
     leaving = {
         app["metadata"]["name"]
         for _, app in applications()
-        if "resources-finalizer.argocd.argoproj.io" in app["metadata"].get("finalizers", [])
+        if any(
+            f == "resources-finalizer.argocd.argoproj.io"
+            for f in app["metadata"].get("finalizers", [])
+        )
     }
     namespaces = {
         obj["metadata"]["name"]: (app, obj) for app, obj in objects(rendered, "Namespace")
