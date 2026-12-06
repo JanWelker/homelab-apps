@@ -179,3 +179,31 @@ The default-deny policy must allow the `cnpg-system` namespace to reach the data
    ```
 
    The CLI login is [Argo CD → CLI access](<https://homelab.wlkr.ch/platform/argocd/#cli-access>). The next sync applies the policy first and the `Cluster` goes Healthy.
+
+## Removing an application
+
+Deleting the directory alone orphans everything: the generated Application has no resources finalizer, and Argo CD reads `Prune=false` off the live Namespace. Removal takes three merges, each synced before the next.
+
+1. **Cascade.** Add the finalizer to `application.yaml` and drop `Prune=false` from `namespace.yaml`; the rule 4 test lets an application that carries the finalizer through.
+
+   ```yaml
+   metadata:
+     finalizers:
+       - resources-finalizer.argocd.argoproj.io
+   ```
+2. **Delete the directory**, its `docs/` page and its entries in `zensical.toml`, `docs/index.md` and `renovate.json`. The Namespace, its PVCs and the CloudNativePG `Cluster` go with it.
+
+   ```bash
+   kubectl get application -n argocd <app>; kubectl get namespace <app>   # both NotFound
+   ```
+3. **Remove the platform side** in `homelab`: the Authentik provider and application turn `state: absent`, and the outpost entry, the `ReferenceGrant` namespace, the outpost's egress rule, the OpenBao paths and any Tetragon or Trivy exception written for the application go. A later PR drops the `state: absent` entries once Authentik no longer has the objects.
+
+   ```bash
+   kubectl -n authentik exec deploy/authentik-worker -- ak shell -c \
+     "from authentik.core.models import Application; print(Application.objects.filter(slug='<app>').count())"
+   ```
+4. **Delete the backups**, which nothing prunes: the database prefix in `offsite` here, and Velero's Kopia data per [Velero → Removing a deleted workload](<https://homelab.wlkr.ch/platform/velero/#removing-a-deleted-workload>). The prefix user's keys went with the namespace, so use the bucket owner's, `rook-ceph-object-user-object-store-offsite-reader` in `rook-ceph`.
+
+   ```bash
+   aws s3 rm s3://offsite/<app>.db/ --recursive
+   ```
