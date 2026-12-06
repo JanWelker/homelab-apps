@@ -1365,7 +1365,7 @@ platform's.</p>
 </tr>
 <tr>
 <td><code>secrets.yaml</code> holds <code>external-secrets-vault</code>, the identity the <code>openbao-apps</code> store logs in as</td>
-<td>The store then reaches <code>kv/claude-&lt;session&gt;/</code> and no other prefix; it grants create, read and update there, so a session's own pod could rewrite its token</td>
+<td>The store then reaches <code>kv/claude-&lt;session&gt;/</code> and no other prefix; it grants create, read and update there, so an <code>ExternalSecret</code> or <code>PushSecret</code> in the namespace could rewrite the session's token. The pod itself has no login to the store</td>
 </tr>
 <tr>
 <td><code>claude-reader</code> and <code>claude-writer</code> are created in <code>claude-homelab</code> with <code>automountServiceAccountToken: false</code></td>
@@ -1421,7 +1421,7 @@ platform's.</p>
 </tr>
 <tr>
 <td><code>ssh.authorizedKeys</code> holds one key per session, used for nothing else</td>
-<td>The listener is on the public Gateway, so a key is a login from the Internet; a leaked key opens its own session only, not the one with the homelab write token. Public keys are not secret; the private ones are guarded like the laptop itself</td>
+<td>The listener is on the public Gateway, so a key is a login from the Internet; a leaked key opens its own session only, with every token that session holds. Public keys are not secret; the private ones are guarded like the laptop itself</td>
 </tr>
 </tbody>
 </table>
@@ -1465,8 +1465,8 @@ the chart from its values (<code>extraEgress</code> adds to them).</p>
 <td>The Gateway passes the TLS stream through by SNI to the pod's TLS sidecar, so the Gateway is the only way in</td>
 </tr>
 <tr>
-<td>Ingress from <code>host</code> and <code>remote-node</code></td>
-<td>The kubelet's probes, the pair every policy names (<a href="../conventions/#5-ship-a-ciliumnetworkpolicy">Conventions → rule 5</a>)</td>
+<td>Ingress on 2222 from <code>host</code> and <code>remote-node</code></td>
+<td>The kubelet's probes, the pair every policy names (<a href="../conventions/#5-ship-a-ciliumnetworkpolicy">Conventions → rule 5</a>). The only network probe is the TLS sidecar's; the agent's probes run inside the container, so no other port is open to the nodes</td>
 </tr>
 <tr>
 <td>Ingress and egress within the namespace</td>
@@ -1690,8 +1690,10 @@ path works: DNS, certificate, Gateway, policy and <code>sshd</code>.</p>
   separate chart resource and stays.</li>
 <li><strong>The merge gate is advisory.</strong> The session tokens are the owner's own
   fine-grained tokens and the rulesets require no approval, so a session can
-  merge its own pull request. Only Claude Code's managed deny rules (and
-  OpenAPPA, where a session turns it on) stand in the way until the agents have their own GitHub identity.</li>
+  merge its own pull request. Claude Code's managed deny rules (and
+  OpenAPPA, where a session turns it on) stop an accidental merge, not a
+  deliberate one: they match the command line, and the token works without
+  <code>gh</code>. The gate is real only once the agents have their own GitHub identity.</li>
 <li><strong>Remote Control needs a full subscription login.</strong> <code>claude auth login</code>
   works; a <code>setup-token</code> or an API key does not, and the session then shows
   up nowhere in the apps.</li>
