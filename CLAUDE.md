@@ -11,7 +11,9 @@ registers it. Everything an application must do is in `docs/conventions.md`,
 numbered and checked by `tests/test_conventions.py`; read it before adding or
 changing one. Rule 1 fails the whole set when missed, rule 4 leaves a
 privileged namespace or deletes the PVCs, rule 5 blocks the probes or sticks a
-sync, and rule 6 means going behind SSO is two PRs across two repositories. How the platform syncs and retries is in the
+sync, and rule 6 means going behind SSO is two PRs across two repositories.
+Deleting a directory without the cascade PR first orphans everything it
+deployed (`docs/conventions.md#removing-an-application`). How the platform syncs and retries is in the
 platform docs ([GitOps Strategy](https://homelab.wlkr.ch/architecture/gitops/)).
 
 - Long explanations belong in `docs/`, not in YAML comments.
