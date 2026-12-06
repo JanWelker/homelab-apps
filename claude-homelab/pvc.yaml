@@ -1,0 +1,19 @@
+---
+# The session's home volume. It was created by the 0.x chart; the 1.0 chart
+# mounts it through persistence.existingClaim and does not render it, so it is
+# declared here: docs/claude-agents.md#configuration
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: claude-homelab
+  namespace: claude-homelab
+  annotations:
+    # Never deleted by a sync, also when this file is removed
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: rook-ceph-block
+  resources:
+    requests:
+      storage: 20Gi
