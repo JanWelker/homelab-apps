@@ -108,8 +108,9 @@ def test_applications_follow_the_structure():
     for directory, app in applications():
         if app["kind"] != "Application" or app["metadata"]["name"] != directory:
             violations.append(f"{directory}: an Application named after its directory")
-        if app["spec"].get("project") != "apps":
-            violations.append(f"{directory}: project {app['spec'].get('project')}, not apps")
+        expected = "sessions" if directory.startswith("claude-") else "apps"
+        if app["spec"].get("project") != expected:
+            violations.append(f"{directory}: project {app['spec'].get('project')}, not {expected}")
         for source in sources(app):
             if "chart" in source or "homelab-apps" not in source["repoURL"]:
                 continue
