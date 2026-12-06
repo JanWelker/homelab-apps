@@ -19,7 +19,7 @@ Exception: in the `claude-*` sessions only the directory source carries it, beca
 
 ### 1\. `project: apps`
 
-The ApplicationSet fails the whole set rather than generate a workload in the `infra` or `system` project, which are authorised against destinations a workload has no business reaching.
+The ApplicationSet fails the whole set rather than generate a workload in the `infra` or `system` project, which are authorised against destinations a workload has no business reaching. A `claude-<session>` directory names `sessions` instead: that project deploys into the `claude-*` namespaces and nowhere else, and `apps` cannot reach them ([Claude agents](<https://homelab-apps.wlkr.ch/claude-agents/index.md>)).
 
 ### 2\. Official upstream sources only
 
