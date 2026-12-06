@@ -1415,7 +1415,7 @@ platform's.</p>
 </tr>
 <tr>
 <td><code>kubernetes.access</code>, per session</td>
-<td>Only the cluster session has a token, and a read-only one: it investigates and opens pull requests; the cluster changes through Git and ArgoCD, not through the agent. The sessions hosted elsewhere set no access</td>
+<td>Only the cluster session has a token, and a read-only one: it investigates and opens pull requests; the cluster changes through Git and ArgoCD, not through the agent. Any other session sets no access</td>
 </tr>
 <tr>
 <td><code>argocd.enabled</code>, per session</td>
@@ -1471,18 +1471,6 @@ platform's.</p>
 <td><code>homelab</code>, <code>homelab-apps</code>, <code>agent-mooring</code>, <code>flowscape</code>, <code>knead-time</code>, <code>fest.wollbi.ch</code>, <code>advent.wollbi.ch</code>, <code>renovate-config</code></td>
 <td>read, Argo CD, Prometheus, Hubble, OpenBao; the Internet but not the LAN</td>
 <td>Everything that runs on or ships to the cluster, so one agent sees both halves of a rollout</td>
-</tr>
-<tr>
-<td><a href="https://github.com/JanWelker/homelab-apps/tree/main/claude-sitzplan"><code>sitzplan</code></a></td>
-<td><code>sitzplan.schlumpf.me</code></td>
-<td>none</td>
-<td>Hosted outside the cluster; needs only npm besides GitHub</td>
-</tr>
-<tr>
-<td><a href="https://github.com/JanWelker/homelab-apps/tree/main/claude-virgil"><code>virgil</code></a></td>
-<td><code>virgil</code> (private)</td>
-<td>none</td>
-<td>An iOS app: the agent edits and opens pull requests, CI builds, because there is no Xcode on Linux</td>
 </tr>
 </tbody>
 </table>
@@ -1664,8 +1652,8 @@ changes there like in its own repositories.</p>
    <code>cluster-secret-store.yaml</code>; after the merge run <code>make bao-policies</code>.</li>
 <li>Create the token and write it to OpenBao (<code>make claude-session-pat</code>), so the
    <code>ExternalSecret</code> resolves on the first sync.</li>
-<li>Copy a session directory, for example <code>claude-sitzplan/</code> to
-   <code>claude-&lt;session&gt;/</code>, and replace the old name in <code>secrets.yaml</code> and
+<li>Copy <code>claude-homelab/</code> to <code>claude-&lt;session&gt;/</code> without
+   <code>serviceaccounts.yaml</code>, and replace the old name in <code>secrets.yaml</code> and
    <code>networkpolicy.yaml</code>.</li>
 <li>In <code>application.yaml</code>, change <code>metadata.name</code>, <code>session</code>, <code>repos</code>, the
    access toggles, <code>extraEgressFQDNs</code>, the directory source's <code>path</code> and
