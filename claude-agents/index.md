@@ -134,12 +134,10 @@ The `claude-session` skill walks through these steps.
 ### Removing a session
 
 1. Delete `claude-<session>/` and its row in [Sessions](<#sessions>), and merge.
-2. The ApplicationSet preserves resources on deletion, so remove them by hand: `kubectl -n claude-<session> delete all,configmap,externalsecret,certificate,secret,tlsroute,ciliumnetworkpolicy,serviceaccount --all`; the list leaves out `pvc`.
-3. The volume is kept on purpose (`Prune=false`, `helm.sh/resource-policy:    keep`). Delete `pvc/claude-<session>` once nothing on it is needed.
+2. The ApplicationSet preserves resources, so delete them by hand: `kubectl -n claude-<session> delete all,configmap,externalsecret,certificate,secret,tlsroute,ciliumnetworkpolicy,serviceaccount --all`; `pvc` is left out.
+3. The volume is kept on purpose (`helm.sh/resource-policy: keep`). Delete `pvc/claude-<session>` once nothing on it is needed.
 4. Remove the token: `make claude-session-pat SESSION=<session> DELETE=1` in the platform repository, and revoke it on GitHub.
-5. In the platform repository, remove the Namespace and the `openbao-apps` entry, then run `make bao-policies`; the namespace goes only after step 3, because deleting a namespace deletes its volume.
-
-Every session shares one `targetRevision` in practice: Renovate groups them into one pull request.
+5. In the platform repository, remove the Namespace and the `openbao-apps` entry and merge. The Namespace has `Prune=false`: delete it after step 3, once the `security` Application runs that commit, or Argo recreates it. Then run `make bao-policies`.
 
 ### Sessions without a repository
 
