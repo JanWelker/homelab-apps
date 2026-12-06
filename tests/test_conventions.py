@@ -215,6 +215,16 @@ def test_every_application_owns_its_namespace(rendered):
         app["metadata"]["name"]: app["spec"]["destination"]["namespace"]
         for _, app in applications()
     }
+    # The resources finalizer marks an application on its way out: its
+    # Namespace drops Prune=false so the deletion cascades into it.
+    leaving = {
+        app["metadata"]["name"]
+        for _, app in applications()
+        if any(
+            f == "resources-finalizer.argocd.argoproj.io"
+            for f in app["metadata"].get("finalizers", [])
+        )
+    }
     namespaces = {
         obj["metadata"]["name"]: (app, obj) for app, obj in objects(rendered, "Namespace")
     }
@@ -240,7 +250,7 @@ def test_every_application_owns_its_namespace(rendered):
         for mode in ("audit", "warn"):
             if PSA_LEVELS.index(levels[mode]) < min(enforce + 1, len(PSA_LEVELS) - 1):
                 violations.append(f"{app}: {mode} {levels[mode]} is not stricter than enforce")
-        if wave(obj) != -2 or not keeps_on_prune(obj):
+        if wave(obj) != -2 or not (keeps_on_prune(obj) or app in leaving):
             violations.append(f"{app}: Namespace {namespace} wants sync wave -2 and Prune=false")
     strict(violations, f"{CONVENTIONS}#4-own-your-namespace")
 
