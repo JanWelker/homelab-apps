@@ -40,7 +40,7 @@ platform's.
 | `repos` set per session | Clones each repository once into `$HOME` and creates the GitHub token `ExternalSecret`; one token covers the list. Without repositories or `skills.repo` there is no clone, no token and no GitHub egress |
 | `skills.repo: JanWelker/claude-skills` | The private repository behind the laptop's `~/.claude/skills`, cloned into the same place and pulled at every session start, so a session runs the same skills and can push changes to them |
 | `multiplexer: rex` on `claude-homelab` | The Rex apps open `main` as native tabs over the same SSH config. Rex is proprietary and not redistributed, so the pod downloads the build the image pins from `blob.superlogical.com` on start; a failed download falls back to tmux |
-| `appa.enabled: true` on `claude-homelab` | The session reads cluster state, secrets paths and private repositories and can push and post to GitHub. [OpenAPPA](https://openappa.com) checks each tool call against what the session has read, so private data does not flow to public sinks. Only the main session (and its Remote Control) runs under `clappa`; ACP and hand-started `claude` are not gated. Tune the policy with `/appa-guide` in the session, then copy it into `appa.policy` with the `appa-sync` skill: the pod installs that file over `~/.config/appa/appa.toml` on every start, so a change made only on the PVC lasts until the next restart |
+| `appa.enabled: false` on `claude-homelab` | Off: on start the pod removes OpenAPPA's hooks, MCP server and skill and runs plain `claude`. `appa.policy` keeps the last tuned policy, so turning it back on starts from there. When on: the session reads cluster state, secrets paths and private repositories and can push and post to GitHub. [OpenAPPA](https://openappa.com) checks each tool call against what the session has read, so private data does not flow to public sinks. Only the main session (and its Remote Control) runs under `clappa`; ACP and hand-started `claude` are not gated. Tune the policy with `/appa-guide` in the session, then copy it into `appa.policy` with the `appa-sync` skill: the pod installs that file over `~/.config/appa/appa.toml` on every start, so a change made only on the PVC lasts until the next restart |
 | `extraEgressFQDNs` per session | A session reaches the package registries its own build needs, and no others |
 | `targetRevision` is the only version | The chart's `appVersion` is the Claude Code version and its packaged values pin the image by digest, so a Claude Code or base-image release is a chart release and a re-pushed tag cannot change a running session |
 | TLS ends in a proxy sidecar from the same image, with a per-session `Certificate` | Cilium's Gateway only passes `TLSRoute` traffic through, it cannot terminate it; sshd itself listens on loopback only |
@@ -252,8 +252,8 @@ path works: DNS, certificate, Gateway, policy and `sshd`.
   separate chart resource and stays.
 - **The merge gate is advisory.** The session tokens are the owner's own
   fine-grained tokens and the rulesets require no approval, so a session can
-  merge its own pull request. Only Claude Code's managed deny rules and
-  OpenAPPA stand in the way until the agents have their own GitHub identity.
+  merge its own pull request. Only Claude Code's managed deny rules (and
+  OpenAPPA, where a session turns it on) stand in the way until the agents have their own GitHub identity.
 - **Remote Control needs a full subscription login.** `claude auth login`
   works; a `setup-token` or an API key does not, and the session then shows
   up nowhere in the apps.
