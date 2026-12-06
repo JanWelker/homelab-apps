@@ -43,14 +43,14 @@ SEED_REDIRECT = "the /seed rule only redirects; the page rule sets the headers"
 # Exceptions, by the identifier each check prints, with the reason.
 ALLOWED = {
     "policy-wave": {
-        f"claude-{s}: CiliumNetworkPolicy claude-{s}/claude-{s}": AGENT_CHART for s in SESSIONS
+        f"claude-{s}: CiliumNetworkPolicy claude-{s}/mooring-{s}": AGENT_CHART for s in SESSIONS
     },
     "probe-entities": {
-        **{f"claude-{s}: CiliumNetworkPolicy claude-{s}/claude-{s}": AGENT_CHART for s in SESSIONS},
+        **{f"claude-{s}: CiliumNetworkPolicy claude-{s}/mooring-{s}": AGENT_CHART for s in SESSIONS},
         "shot-bridge: CiliumNetworkPolicy shot-bridge/shot-bridge": SOMUCH_CHART,
     },
     "dns-rules": {
-        **{f"claude-{s}: CiliumNetworkPolicy claude-{s}/claude-{s}": AGENT_CHART for s in SESSIONS},
+        **{f"claude-{s}: CiliumNetworkPolicy claude-{s}/mooring-{s}": AGENT_CHART for s in SESSIONS},
         "extractor-admin: CiliumNetworkPolicy extractor-admin/extractor-admin": SOMUCH_CHART,
         "shot-bridge: CiliumNetworkPolicy shot-bridge/shot-bridge": SOMUCH_CHART,
     },
