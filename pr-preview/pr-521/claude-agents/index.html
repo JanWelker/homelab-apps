@@ -1434,8 +1434,8 @@ platform's.</p>
 <td>The Rex apps open <code>main</code> as native tabs over the same SSH config. Rex is proprietary and not redistributed, so the pod downloads the build the image pins from <code>blob.superlogical.com</code> on start; a failed download falls back to tmux</td>
 </tr>
 <tr>
-<td><code>appa.enabled: true</code> on <code>claude-homelab</code></td>
-<td>The session reads cluster state, secrets paths and private repositories and can push and post to GitHub. <a href="https://openappa.com">OpenAPPA</a> checks each tool call against what the session has read, so private data does not flow to public sinks. Only the main session (and its Remote Control) runs under <code>clappa</code>; ACP and hand-started <code>claude</code> are not gated. Tune the policy with <code>/appa-guide</code> in the session, then copy it into <code>appa.policy</code> with the <code>appa-sync</code> skill: the pod installs that file over <code>~/.config/appa/appa.toml</code> on every start, so a change made only on the PVC lasts until the next restart</td>
+<td><code>appa.enabled: false</code> on <code>claude-homelab</code></td>
+<td>Off: on start the pod removes OpenAPPA's hooks, MCP server and skill and runs plain <code>claude</code>. <code>appa.policy</code> keeps the last tuned policy, so turning it back on starts from there. When on: the session reads cluster state, secrets paths and private repositories and can push and post to GitHub. <a href="https://openappa.com">OpenAPPA</a> checks each tool call against what the session has read, so private data does not flow to public sinks. Only the main session (and its Remote Control) runs under <code>clappa</code>; ACP and hand-started <code>claude</code> are not gated. Tune the policy with <code>/appa-guide</code> in the session, then copy it into <code>appa.policy</code> with the <code>appa-sync</code> skill: the pod installs that file over <code>~/.config/appa/appa.toml</code> on every start, so a change made only on the PVC lasts until the next restart</td>
 </tr>
 <tr>
 <td><code>egm.enabled: true</code> on <code>claude-homelab</code></td>
@@ -1727,8 +1727,8 @@ path works: DNS, certificate, Gateway, policy and <code>sshd</code>.</p>
   separate chart resource and stays.</li>
 <li><strong>The merge gate is advisory.</strong> The session tokens are the owner's own
   fine-grained tokens and the rulesets require no approval, so a session can
-  merge its own pull request. Only Claude Code's managed deny rules and
-  OpenAPPA stand in the way until the agents have their own GitHub identity.</li>
+  merge its own pull request. Only Claude Code's managed deny rules (and
+  OpenAPPA, where a session turns it on) stand in the way until the agents have their own GitHub identity.</li>
 <li><strong>Remote Control needs a full subscription login.</strong> <code>claude auth login</code>
   works; a <code>setup-token</code> or an API key does not, and the session then shows
   up nowhere in the apps.</li>
