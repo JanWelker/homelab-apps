@@ -1408,8 +1408,8 @@ platform's.</p>
 <td>From 1.0 the chart version is the image version, and its packaged values pin the image by digest, so a re-pushed tag cannot change a running session. Claude Code is fetched and verified at pod start in the version of <code>modules.claude-code.version</code>, by default the one the chart release was tested with</td>
 </tr>
 <tr>
-<td><code>persistence.existingClaim: claude-homelab</code></td>
-<td>The home volume of the 0.x release. The 1.0 chart names its objects <code>mooring-&lt;session&gt;</code>; the claim keeps the old name, so the repositories, the login and the SSH host keys carry over</td>
+<td><code>persistence.existingClaim: claude-homelab</code>, declared in <code>pvc.yaml</code></td>
+<td>The home volume of the 0.x release, which the 1.0 chart no longer renders; <code>pvc.yaml</code> keeps it in Git with <code>Prune=false,Delete=false</code>. The 1.0 chart names its objects <code>mooring-&lt;session&gt;</code>; the claim keeps the old name, so the repositories, the login and the SSH host keys carry over</td>
 </tr>
 <tr>
 <td>TLS ends in a proxy sidecar from the same image, with a per-session <code>Certificate</code></td>
