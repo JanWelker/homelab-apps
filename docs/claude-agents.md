@@ -33,7 +33,7 @@ platform's.
 | Each session is its own namespace, and an Application on the OCI chart plus a directory source for what the chart does not render | A session's token, host name and network reach are its own, so another session's pod or `ExternalSecret` gets none of them. The platform refuses a `claude-*` namespace from this repository ([Security Policies](https://homelab.wlkr.ch/platform/security-policies/#agent-rbac)), so a new session starts with a platform pull request and removing one cannot prune another's volume |
 | Only the directory source has a `directory.exclude` | `exclude` filters a Git directory source. An OCI chart has none, so there is nothing for `application.yaml` to be excluded from |
 | The namespace enforces `restricted` | The image runs as uid 1000 with every capability dropped and a read-only root filesystem |
-| `secrets.yaml` holds `external-secrets-vault`, the identity the `openbao-apps` store logs in as | The store then reaches `kv/claude-<session>/` and no other prefix; it grants create, read and update there, so a session's own pod could rewrite its token |
+| `secrets.yaml` holds `external-secrets-vault`, the identity the `openbao-apps` store logs in as | The store then reaches `kv/claude-<session>/` and no other prefix; it grants create, read and update there, so an `ExternalSecret` or `PushSecret` in the namespace could rewrite the session's token. The pod itself has no login to the store |
 | `claude-reader` and `claude-writer` are created in `claude-homelab` with `automountServiceAccountToken: false` | The platform binds both to the read ClusterRole cluster-wide and the write role nowhere ([Agent RBAC](https://homelab.wlkr.ch/platform/security-policies/#agent-rbac)). A pod gets a token only by setting `rbac.access`, which keeps the choice visible in the session's own file |
 | `rbac.access`, per session, with `rbac.serviceAccountName: claude-reader` and `rbac.create: false` | Only the cluster session has a token, and a read-only one: it investigates and opens pull requests; the cluster changes through Git and ArgoCD, not through the agent. Any other session sets no access |
 | `modules.argocd.enabled`, per session | On for the cluster session only. Lets the agent read applications with the `claude` account's token instead of guessing from the Git side. The platform binds that account to `role:readonly`, so it cannot sync. Through `argo-grpc` it also needs the `homelab-session` rule to the server pod; the chart's name rule alone gets a 403 ([agent-mooring#3](https://github.com/JanWelker/agent-mooring/issues/3)) |
@@ -47,7 +47,7 @@ platform's.
 | `persistence.existingClaim: claude-homelab`, declared in `pvc.yaml` | The home volume of the 0.x release, which the 1.0 chart no longer renders; `pvc.yaml` keeps it in Git with `Prune=false,Delete=false`. The 1.0 chart names its objects `mooring-<session>`; the claim keeps the old name, so the repositories, the login and the SSH host keys carry over |
 | TLS ends in a proxy sidecar from the same image, with a per-session `Certificate` | Cilium's Gateway only passes `TLSRoute` traffic through, it cannot terminate it; sshd itself listens on loopback only |
 | `resources` in each session's values | An agent idles between prompts; the chart's default request does not fit beside the rest of the workers. The limit leaves room for builds and subagents |
-| `ssh.authorizedKeys` holds one key per session, used for nothing else | The listener is on the public Gateway, so a key is a login from the Internet; a leaked key opens its own session only, not the one with the homelab write token. Public keys are not secret; the private ones are guarded like the laptop itself |
+| `ssh.authorizedKeys` holds one key per session, used for nothing else | The listener is on the public Gateway, so a key is a login from the Internet; a leaked key opens its own session only, with every token that session holds. Public keys are not secret; the private ones are guarded like the laptop itself |
 
 ### Sessions
 
@@ -68,7 +68,7 @@ the chart from its values (`extraEgress` adds to them).
 | Rule | Why |
 | --- | --- |
 | Ingress on 2222 from the `ingress` entity | The Gateway passes the TLS stream through by SNI to the pod's TLS sidecar, so the Gateway is the only way in |
-| Ingress from `host` and `remote-node` | The kubelet's probes, the pair every policy names ([Conventions → rule 5](conventions.md#5-ship-a-ciliumnetworkpolicy)) |
+| Ingress on 2222 from `host` and `remote-node` | The kubelet's probes, the pair every policy names ([Conventions → rule 5](conventions.md#5-ship-a-ciliumnetworkpolicy)). The only network probe is the TLS sidecar's; the agent's probes run inside the container, so no other port is open to the nodes |
 | Ingress and egress within the namespace | The chart's pod and its sidecar; no other session shares it |
 | Default egress to the namespace only | A session reaches nothing else unless its own policy says so. Those names (the Claude API, GitHub when `repos` or `skills.repo` is set, the Argo CD server) are the agent's reach, so adding one is reviewed like a firewall change |
 | `homelab-session`: every public address, minus the private, carrier-grade and link-local ranges and the router's public address | The cluster session installs tools, reads docs and fetches whatever a diagnosis needs; a name list would be a firewall change per lookup. Cutting the private ranges keeps the LAN, the nodes' LAN side and the Gateway addresses out; the public address is the `external-dns` target of `apps-gateway`, which hairpin NAT would otherwise hand back to the Gateway and every route on it |
@@ -255,8 +255,10 @@ path works: DNS, certificate, Gateway, policy and `sshd`.
   separate chart resource and stays.
 - **The merge gate is advisory.** The session tokens are the owner's own
   fine-grained tokens and the rulesets require no approval, so a session can
-  merge its own pull request. Only Claude Code's managed deny rules (and
-  OpenAPPA, where a session turns it on) stand in the way until the agents have their own GitHub identity.
+  merge its own pull request. Claude Code's managed deny rules (and
+  OpenAPPA, where a session turns it on) stop an accidental merge, not a
+  deliberate one: they match the command line, and the token works without
+  `gh`. The gate is real only once the agents have their own GitHub identity.
 - **Remote Control needs a full subscription login.** `claude auth login`
   works; a `setup-token` or an API key does not, and the session then shows
   up nowhere in the apps.
