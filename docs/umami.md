@@ -5,7 +5,7 @@ description: "Umami on the cluster: cookieless web analytics for every site, pla
 # Umami
 
 [Umami](https://umami.is/) counts the visits to every site: the two
-documentation sites, the GitHub Pages projects and Home Assistant.
+documentation sites and the GitHub Pages projects.
 It sets no cookie and stores no address, so the sites need no consent banner.
 Upstream publishes an image and no chart, so `umami/` is plain manifests
 around the official image, per
@@ -101,7 +101,6 @@ Where the snippet lives per site:
 | --- | --- |
 | This site and the [platform documentation](https://homelab.wlkr.ch/) | `overrides/partials/integrations/analytics/custom.html`, wired by `[project.extra.analytics] provider = "custom"` in `zensical.toml` |
 | A SvelteKit or Vite site on GitHub Pages | `src/app.html` or `index.html` |
-| [Home Assistant](home-assistant.md) | `frontend.extra_module_url` in `configuration.yaml`, pointing at a module in the ConfigMap that appends the `<script>` tag; a module is loaded through `import()`, which is not how the tracker expects to be run |
 
 ## Health check
 

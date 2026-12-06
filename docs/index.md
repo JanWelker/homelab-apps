@@ -20,7 +20,6 @@ runs on top. New to these terms: read
 | [Dependency-Track](dependency-track.md) | [sbom.infra.k8s.wlkr.ch](https://sbom.infra.k8s.wlkr.ch) | A PVC for uploaded BOMs and mirrored feeds | CloudNativePG | Authentik OIDC |
 | [Extractor admin UI](extractor-admin.md) | [extractor-admin.k8s.wlkr.ch](https://extractor-admin.k8s.wlkr.ch) | None | None | Authentik proxy |
 | [Flowscape](flowscape.md) | [flowscape.k8s.wlkr.ch](https://flowscape.k8s.wlkr.ch) | None | None | Authentik proxy |
-| [Home Assistant](home-assistant.md) | [home.k8s.wlkr.ch](https://home.k8s.wlkr.ch) | A PVC for `/config` | CloudNativePG, for the recorder | Authentik proxy, in front of its own login |
 | [Knead Time](kneadtime.md) | [kneadtime.k8s.wlkr.ch](https://kneadtime.k8s.wlkr.ch/v1/vapid) | None | CloudNativePG | None; CORS admits kneadtime.pizza only |
 | [OpenCloud](opencloud.md) | [cloud.infra.k8s.wlkr.ch](https://cloud.infra.k8s.wlkr.ch) | A PVC for the files, metadata and index | None | Authentik OIDC, web and native clients |
 | [Shot Timer bridge](shot-bridge.md) | [shot.k8s.wlkr.ch](https://shot.k8s.wlkr.ch/healthz) | A PVC for the La Marzocco installation key | CloudNativePG | The bridge's own bearer key |
@@ -28,7 +27,7 @@ runs on top. New to these terms: read
 | [Wollbi Adventsfenster](advent-wollbi.md) | [advent.wollbi.ch](https://advent.wollbi.ch) | A PVC for uploads | CloudNativePG | Public; editors sign in on `/admin` over Authentik OIDC |
 | [Wollbi-Fescht](fest-wollbi.md) | [fest.wollbi.ch](https://fest.wollbi.ch) | A PVC for uploads | CloudNativePG | Public; editors sign in on `/admin` over Authentik OIDC |
 
-Dependency-Track, Home Assistant, OpenCloud and Umami are upstream software a
+Dependency-Track, OpenCloud and Umami are upstream software a
 fork can copy; the rest run the repository owner's own images, some built
 from private repositories.
 
