@@ -37,7 +37,7 @@ AGENT_CHART = (
     "the agent-mooring chart renders it with no value to change it; JanWelker/agent-mooring"
 )
 SOMUCH_CHART = "the chart renders it with no value to change it; somuch-cloud, as #231 noted"
-SESSIONS = ("homelab", "sitzplan", "virgil")
+SESSIONS = ("homelab",)
 SEED_REDIRECT = "the /seed rule only redirects; the page rule sets the headers"
 
 # Exceptions, by the identifier each check prints, with the reason.

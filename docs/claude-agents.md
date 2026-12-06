@@ -35,7 +35,7 @@ platform's.
 | The namespace enforces `restricted` | The image runs as uid 1000 with every capability dropped and a read-only root filesystem |
 | `secrets.yaml` holds `external-secrets-vault`, the identity the `openbao-apps` store logs in as | The store then reaches `kv/claude-<session>/` and no other prefix; it grants create, read and update there, so a session's own pod could rewrite its token |
 | `claude-reader` and `claude-writer` are created in `claude-homelab` with `automountServiceAccountToken: false` | The platform binds both to the read ClusterRole cluster-wide and the write role nowhere ([Agent RBAC](https://homelab.wlkr.ch/platform/security-policies/#agent-rbac)). A pod gets a token only by setting `kubernetes.access`, which keeps the choice visible in the session's own file |
-| `kubernetes.access`, per session | Only the cluster session has a token, and a read-only one: it investigates and opens pull requests; the cluster changes through Git and ArgoCD, not through the agent. The sessions hosted elsewhere set no access |
+| `kubernetes.access`, per session | Only the cluster session has a token, and a read-only one: it investigates and opens pull requests; the cluster changes through Git and ArgoCD, not through the agent. Any other session sets no access |
 | `argocd.enabled`, per session | On for the cluster session only. Lets the agent read applications with the `claude` account's token instead of guessing from the Git side. The platform binds that account to `role:readonly`, so it cannot sync. Through `argo-grpc` it also needs the `homelab-session` rule to the server pod; the chart's name rule alone gets a 403 ([agent-mooring#3](https://github.com/JanWelker/agent-mooring/issues/3)) |
 | `repos` set per session | Clones each repository once into `$HOME` and creates the GitHub token `ExternalSecret`; one token covers the list. Without repositories or `skills.repo` there is no clone, no token and no GitHub egress |
 | `skills.repo: JanWelker/claude-skills` | The private repository behind the laptop's `~/.claude/skills`, cloned into the same place and pulled at every session start, so a session runs the same skills and can push changes to them |
@@ -51,8 +51,6 @@ platform's.
 | Session | Repositories | Cluster access | Why it is its own session |
 | --- | --- | --- | --- |
 | [`homelab`](https://github.com/JanWelker/homelab-apps/tree/main/claude-homelab) | `homelab`, `homelab-apps`, `agent-mooring`, `flowscape`, `knead-time`, `fest.wollbi.ch`, `advent.wollbi.ch`, `renovate-config` | read, Argo CD, Prometheus, Hubble, OpenBao; the Internet but not the LAN | Everything that runs on or ships to the cluster, so one agent sees both halves of a rollout |
-| [`sitzplan`](https://github.com/JanWelker/homelab-apps/tree/main/claude-sitzplan) | `sitzplan.schlumpf.me` | none | Hosted outside the cluster; needs only npm besides GitHub |
-| [`virgil`](https://github.com/JanWelker/homelab-apps/tree/main/claude-virgil) | `virgil` (private) | none | An iOS app: the agent edits and opens pull requests, CI builds, because there is no Xcode on Linux |
 
 ### Network policy
 
@@ -177,8 +175,8 @@ The `claude-session` skill walks through these steps.
    `cluster-secret-store.yaml`; after the merge run `make bao-policies`.
 2. Create the token and write it to OpenBao (`make claude-session-pat`), so the
    `ExternalSecret` resolves on the first sync.
-3. Copy a session directory, for example `claude-sitzplan/` to
-   `claude-<session>/`, and replace the old name in `secrets.yaml` and
+3. Copy `claude-homelab/` to `claude-<session>/` without
+   `serviceaccounts.yaml`, and replace the old name in `secrets.yaml` and
    `networkpolicy.yaml`.
 4. In `application.yaml`, change `metadata.name`, `session`, `repos`, the
    access toggles, `extraEgressFQDNs`, the directory source's `path` and
