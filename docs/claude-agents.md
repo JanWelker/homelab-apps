@@ -1,11 +1,11 @@
 ---
-description: "Long-running Claude Code agents on the cluster, one per session: an sshd and a tmux session on a volume, reached over TLS on the Gateway, with a deliberately small reach."
+description: "Long-running Claude Code agents on the cluster, one per session: an sshd and a Rex or tmux session on a volume, reached over TLS on the Gateway, with a deliberately small reach."
 ---
 
 # Claude agents
 
 Each session is a Claude Code instance that keeps running when the laptop is
-closed: a pod with `sshd`, a tmux session and a volume, reached at
+closed: a pod with `sshd`, a Rex or tmux session and a volume, reached at
 `<session>.ssh.wlkr.ch`. The same session is also driven from the Claude apps
 through Remote Control. The image and the Helm chart are the user's own,
 built in the [`agent-mooring`](https://github.com/JanWelker/agent-mooring) repository, which
@@ -39,7 +39,8 @@ platform's.
 | `argocd.enabled`, per session | On for the cluster session only. Lets the agent read applications with the `claude` account's token instead of guessing from the Git side. The platform binds that account to `role:readonly`, so it cannot sync. Through `argo-grpc` it also needs the `homelab-session` rule to the server pod; the chart's name rule alone gets a 403 ([agent-mooring#3](https://github.com/JanWelker/agent-mooring/issues/3)) |
 | `repos` set per session | Clones each repository once into `$HOME` and creates the GitHub token `ExternalSecret`; one token covers the list. Without repositories or `skills.repo` there is no clone, no token and no GitHub egress |
 | `skills.repo: JanWelker/claude-skills` | The private repository behind the laptop's `~/.claude/skills`, cloned into the same place and pulled at every session start, so a session runs the same skills and can push changes to them |
-| `appa.enabled: true` on `claude-homelab` | The session reads cluster state, secrets paths and private repositories and can push and post to GitHub. [OpenAPPA](https://openappa.com) checks each tool call against what the session has read, so private data does not flow to public sinks. Only the tmux main session (and its Remote Control) runs under `clappa`; ACP and hand-started `claude` are not gated. Tune the policy with `/appa-guide` in the session, then copy it into `appa.policy` with the `appa-sync` skill: the pod installs that file over `~/.config/appa/appa.toml` on every start, so a change made only on the PVC lasts until the next restart |
+| `multiplexer: rex` on `claude-homelab` | The Rex apps open `main` as native tabs over the same SSH config. Rex is proprietary and not redistributed, so the pod downloads the build the image pins from `blob.superlogical.com` on start; a failed download falls back to tmux |
+| `appa.enabled: true` on `claude-homelab` | The session reads cluster state, secrets paths and private repositories and can push and post to GitHub. [OpenAPPA](https://openappa.com) checks each tool call against what the session has read, so private data does not flow to public sinks. Only the main session (and its Remote Control) runs under `clappa`; ACP and hand-started `claude` are not gated. Tune the policy with `/appa-guide` in the session, then copy it into `appa.policy` with the `appa-sync` skill: the pod installs that file over `~/.config/appa/appa.toml` on every start, so a change made only on the PVC lasts until the next restart |
 | `extraEgressFQDNs` per session | A session reaches the package registries its own build needs, and no others |
 | `targetRevision` is the only version | The chart's `appVersion` is the Claude Code version and its packaged values pin the image by digest, so a Claude Code or base-image release is a chart release and a re-pushed tag cannot change a running session |
 | TLS ends in a proxy sidecar from the same image, with a per-session `Certificate` | Cilium's Gateway only passes `TLSRoute` traffic through, it cannot terminate it; sshd itself listens on loopback only |
@@ -85,7 +86,9 @@ Host *.ssh.wlkr.ch
 ```
 
 `sshd` admits only the user `agent`. Add the per-session `Host` block from
-[SSH keys](#ssh-keys). Then `ssh homelab.ssh.wlkr.ch` attaches to the tmux session `main`. With a
+[SSH keys](#ssh-keys). A tmux session attaches with `ssh <session>.ssh.wlkr.ch`.
+Rex has no in-terminal attach: `rex hosts add <session> ssh://agent@<session>.ssh.wlkr.ch`
+once, then open `main` from a Rex client; a plain `ssh` gets a shell. With a
 command, `ssh homelab.ssh.wlkr.ch <command>` runs it directly, so `scp` and
 `rsync` work.
 
@@ -109,7 +112,7 @@ else, so one leaked key opens one session:
 
 Once per session, after the first start:
 
-1. `ssh <session>.ssh.wlkr.ch`.
+1. Open `main` (see [SSH config](#ssh-config)).
 2. Claude Code asks how to log in: pick **Claude account with subscription**
    and finish the browser flow.
 
@@ -211,7 +214,7 @@ Use it for a scratch session that only needs the Claude API.
 
 Set `acp.enabled: true` in the session's values. Zed then starts the agent
 over the same SSH connection (`ssh <session>.ssh.wlkr.ch claude-code-acp`),
-which works because a command bypasses tmux.
+which works because a command bypasses the multiplexer.
 
 ### Hosted side checklist
 
