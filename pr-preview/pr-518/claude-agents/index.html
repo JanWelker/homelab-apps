@@ -1673,18 +1673,17 @@ changes there like in its own repositories.</p>
 <ol>
 <li>Delete <code>claude-&lt;session&gt;/</code> and its row in <a href="#sessions">Sessions</a>, and
    merge.</li>
-<li>The ApplicationSet preserves resources on deletion, so remove them by
-   hand: <code>kubectl -n claude-&lt;session&gt; delete all,configmap,externalsecret,certificate,secret,tlsroute,ciliumnetworkpolicy,serviceaccount --all</code>; the list leaves out <code>pvc</code>.</li>
-<li>The volume is kept on purpose (<code>Prune=false</code>, <code>helm.sh/resource-policy:
-   keep</code>). Delete <code>pvc/claude-&lt;session&gt;</code> once nothing on it is needed.</li>
+<li>The ApplicationSet preserves resources, so delete them by hand:
+   <code>kubectl -n claude-&lt;session&gt; delete all,configmap,externalsecret,certificate,secret,tlsroute,ciliumnetworkpolicy,serviceaccount --all</code>; <code>pvc</code> is left out.</li>
+<li>The volume is kept on purpose (<code>helm.sh/resource-policy: keep</code>). Delete
+   <code>pvc/claude-&lt;session&gt;</code> once nothing on it is needed.</li>
 <li>Remove the token: <code>make claude-session-pat SESSION=&lt;session&gt; DELETE=1</code> in
    the platform repository, and revoke it on GitHub.</li>
 <li>In the platform repository, remove the Namespace and the <code>openbao-apps</code>
-   entry, then run <code>make bao-policies</code>; the namespace goes only after step 3,
-   because deleting a namespace deletes its volume.</li>
+   entry and merge. The Namespace has <code>Prune=false</code>: delete it after step 3,
+   once the <code>security</code> Application runs that commit, or Argo recreates it.
+   Then run <code>make bao-policies</code>.</li>
 </ol>
-<p>Every session shares one <code>targetRevision</code> in practice: Renovate groups them
-into one pull request.</p>
 <h3 id="sessions-without-a-repository">Sessions without a repository<a class="headerlink" href="#sessions-without-a-repository" title="Permanent link">&para;</a></h3>
 <p>Leave <code>repos</code> and <code>skills.repo</code> empty. The pod then has no clone, no GitHub token
 and no GitHub egress, and the <code>kv/claude-&lt;session&gt;/github</code> path is not read.
