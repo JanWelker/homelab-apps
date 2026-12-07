@@ -25,7 +25,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: flowscape
-          image: ghcr.io/janwelker/flowscape:0.5.7@sha256:ed404b60b8880ab3483fe9a59949b46925f0f1241139552953c587a17a951117
+          image: ghcr.io/janwelker/flowscape:0.5.9@sha256:138037c5a9af305e3bff4b20014f42254e3147da7fc06a558cfd8d3b6b9622e1
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
