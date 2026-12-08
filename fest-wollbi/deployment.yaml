@@ -28,7 +28,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: fest-wollbi
-          image: ghcr.io/janwelker/fest-wollbi-ch:0.2.12@sha256:98143157417a4f0ec7235474cca21294a96f71b5784d4f0522c3ea85fb8b4277
+          image: ghcr.io/janwelker/fest-wollbi-ch:0.2.13@sha256:ac06ae985c7efe4a9ba015d618be91ce297d546262ba3855b84d85e8f4cc634d
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
