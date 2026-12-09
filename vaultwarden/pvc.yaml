@@ -1,0 +1,17 @@
+---
+# Attachments, Sends and the key that signs sessions; the vault itself is in
+# the database. docs/vaultwarden.md#storage
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: vaultwarden-data
+  namespace: vaultwarden
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: rook-ceph-block
+  resources:
+    requests:
+      storage: 5Gi
