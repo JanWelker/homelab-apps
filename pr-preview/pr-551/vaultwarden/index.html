@@ -1208,6 +1208,10 @@ is plain manifests around the official image, per
 <td>A password store has no reason to face the Internet; the clients keep an encrypted copy and work offline between syncs. The platform admits the namespace to that listener</td>
 </tr>
 <tr>
+<td>The <code>-alpine</code> image</td>
+<td>Same release, same project; the Debian variant carries a MariaDB client with fixable criticals that the <a href="https://homelab.wlkr.ch/development/maintenance/#ci-workflows">image gate</a> refuses</td>
+</tr>
+<tr>
 <td>The namespace enforces <code>restricted</code></td>
 <td>The image runs as any uid once <code>ROCKET_PORT</code> is above 1024, writes only <code>/data</code> and <code>/tmp</code>, and needs no capability</td>
 </tr>
