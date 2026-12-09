@@ -1,0 +1,60 @@
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: vaultwarden-db
+  namespace: vaultwarden
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  instances: 1
+  # No shutdown waits on the app's connection pool; see docs/conventions.md
+  smartShutdownTimeout: 15
+  # One instance: the -primary PDB would refuse every drain; see docs/conventions.md
+  enablePDB: false
+
+  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-minimal-trixie@sha256:e0e62f175db53e4aa6b019b83c3999bb3db6ff04feb9325b7e311b59873c0c23
+
+  storage:
+    size: 2Gi
+    storageClass: rook-ceph-block
+
+  bootstrap:
+    initdb:
+      database: vaultwarden
+      owner: vaultwarden
+
+  postgresql:
+    parameters:
+      # No node reserves huge pages, and SELinux denies container_t the probe
+      huge_pages: "off"
+      shared_buffers: 128MB
+      max_connections: "50"
+
+  resources:
+    requests:
+      cpu: 50m
+      memory: 160Mi
+    limits:
+      memory: 512Mi
+
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      enabled: true
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: vaultwarden-db
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: vaultwarden-db-metrics
+  namespace: vaultwarden
+spec:
+  selector:
+    matchLabels:
+      cnpg.io/cluster: vaultwarden-db
+      cnpg.io/podRole: instance
+  podMetricsEndpoints:
+    - port: metrics

@@ -30,6 +30,7 @@ nav = [
   { "OpenCloud" = "opencloud.md" },
   { "Shot Timer bridge" = "shot-bridge.md" },
   { "Umami" = "umami.md" },
+  { "Vaultwarden" = "vaultwarden.md" },
   { "Wollbi Adventsfenster" = "advent-wollbi.md" },
   { "Wollbi-Fescht" = "fest-wollbi.md" },
 ]
@@ -126,6 +127,7 @@ platform underneath is documented at https://homelab.wlkr.ch/."""
   "opencloud.md",
   "shot-bridge.md",
   "umami.md",
+  "vaultwarden.md",
 ]
 
 [project.validation]
