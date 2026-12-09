@@ -13,7 +13,7 @@ spec:
       namespace: kube-system
       sectionName: https
   hostnames:
-    - "vault.infra.k8s.wlkr.ch"
+    - "vaultwarden.infra.k8s.wlkr.ch"
   rules:
     - filters:
         - type: ResponseHeaderModifier

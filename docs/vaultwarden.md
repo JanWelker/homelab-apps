@@ -14,7 +14,7 @@ is plain manifests around the official image, per
 
 | | |
 | --- | --- |
-| URL | [vault.infra.k8s.wlkr.ch](https://vault.infra.k8s.wlkr.ch), LAN and VPN only |
+| URL | [vaultwarden.infra.k8s.wlkr.ch](https://vaultwarden.infra.k8s.wlkr.ch), LAN and VPN only |
 | Authentication | Authentik OIDC for the account, the master password for the vault |
 | Storage | A PVC for attachments, Sends and the session signing key |
 | Database | CloudNativePG `Cluster` `vaultwarden-db` |
@@ -83,7 +83,7 @@ The rules in `vaultwarden/networkpolicy.yaml`. The shape is
 ## Usage
 
 1. Add the person to `vaultwarden-users` in Authentik. Membership is the account.
-2. In a Bitwarden client, set the server to `https://vault.infra.k8s.wlkr.ch`
+2. In a Bitwarden client, set the server to `https://vaultwarden.infra.k8s.wlkr.ch`
    under **Self-hosted**, choose single sign-on, and log in at Authentik.
 3. Choose a master password on the first login.
 
@@ -91,7 +91,7 @@ The rules in `vaultwarden/networkpolicy.yaml`. The shape is
 
 ```bash
 kubectl -n vaultwarden get pods,pvc,cluster,externalsecret,pushsecret
-curl -s https://vault.infra.k8s.wlkr.ch/alive
+curl -s https://vaultwarden.infra.k8s.wlkr.ch/alive
 ```
 
 The pod is `Running`, the `Cluster` is healthy, the `PushSecret` and the

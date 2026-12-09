@@ -45,7 +45,7 @@ spec:
             - name: ROCKET_PORT
               value: "8080"
             - name: DOMAIN
-              value: https://vault.infra.k8s.wlkr.ch
+              value: https://vaultwarden.infra.k8s.wlkr.ch
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef:
