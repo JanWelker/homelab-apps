@@ -24,7 +24,7 @@ The applications the [homelab cluster](<https://homelab.wlkr.ch/>) exists to run
 | [OpenCloud](<https://homelab-apps.wlkr.ch/opencloud/index.md>) | [cloud.infra.k8s.wlkr.ch](<https://cloud.infra.k8s.wlkr.ch>) | A PVC for the files, metadata and index | None | Authentik OIDC, web and native clients |
 | [Shot Timer bridge](<https://homelab-apps.wlkr.ch/shot-bridge/index.md>) | [shot.k8s.wlkr.ch](<https://shot.k8s.wlkr.ch/healthz>) | A PVC for the La Marzocco installation key | CloudNativePG | The bridge's own bearer key |
 | [Umami](<https://homelab-apps.wlkr.ch/umami/index.md>) | [analytics.k8s.wlkr.ch](<https://analytics.k8s.wlkr.ch>) | None | CloudNativePG | Authentik proxy, in front of its own login; the tracker paths are public |
-| [Vaultwarden](<https://homelab-apps.wlkr.ch/vaultwarden/index.md>) | [vault.infra.k8s.wlkr.ch](<https://vault.infra.k8s.wlkr.ch>) | A PVC for attachments and Sends | CloudNativePG | Authentik OIDC; the master password for the vault |
+| [Vaultwarden](<https://homelab-apps.wlkr.ch/vaultwarden/index.md>) | [vaultwarden.infra.k8s.wlkr.ch](<https://vaultwarden.infra.k8s.wlkr.ch>) | A PVC for attachments and Sends | CloudNativePG | Authentik OIDC; the master password for the vault |
 | [Wollbi Adventsfenster](<https://homelab-apps.wlkr.ch/advent-wollbi/index.md>) | [advent.wollbi.ch](<https://advent.wollbi.ch>) | A PVC for uploads | CloudNativePG | Public; editors sign in on `/admin` over Authentik OIDC |
 | [Wollbi-Fescht](<https://homelab-apps.wlkr.ch/fest-wollbi/index.md>) | [fest.wollbi.ch](<https://fest.wollbi.ch>) | A PVC for uploads | CloudNativePG | Public; editors sign in on `/admin` over Authentik OIDC |
 
@@ -1412,7 +1412,7 @@ The database should report `Cluster in healthy state` and the script should answ
 
 |  |  |
 | --- | --- |
-| URL | [vault.infra.k8s.wlkr.ch](<https://vault.infra.k8s.wlkr.ch>), LAN and VPN only |
+| URL | [vaultwarden.infra.k8s.wlkr.ch](<https://vaultwarden.infra.k8s.wlkr.ch>), LAN and VPN only |
 | Authentication | Authentik OIDC for the account, the master password for the vault |
 | Storage | A PVC for attachments, Sends and the session signing key |
 | Database | CloudNativePG `Cluster` `vaultwarden-db` |
@@ -1470,14 +1470,14 @@ The rules in `vaultwarden/networkpolicy.yaml`. The shape is [Conventions → Shi
 ## Usage
 
 1. Add the person to `vaultwarden-users` in Authentik. Membership is the account.
-2. In a Bitwarden client, set the server to `https://vault.infra.k8s.wlkr.ch` under **Self-hosted**, choose single sign-on, and log in at Authentik.
+2. In a Bitwarden client, set the server to `https://vaultwarden.infra.k8s.wlkr.ch` under **Self-hosted**, choose single sign-on, and log in at Authentik.
 3. Choose a master password on the first login.
 
 ## Health check
 
 ```bash
 kubectl -n vaultwarden get pods,pvc,cluster,externalsecret,pushsecret
-curl -s https://vault.infra.k8s.wlkr.ch/alive
+curl -s https://vaultwarden.infra.k8s.wlkr.ch/alive
 ```
 
 The pod is `Running`, the `Cluster` is healthy, the `PushSecret` and the `ExternalSecret` are `Ready`, and `/alive` prints a timestamp.

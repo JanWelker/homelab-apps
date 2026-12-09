@@ -1170,7 +1170,7 @@ is plain manifests around the official image, per
 <tbody>
 <tr>
 <td>URL</td>
-<td><a href="https://vault.infra.k8s.wlkr.ch">vault.infra.k8s.wlkr.ch</a>, LAN and VPN only</td>
+<td><a href="https://vaultwarden.infra.k8s.wlkr.ch">vaultwarden.infra.k8s.wlkr.ch</a>, LAN and VPN only</td>
 </tr>
 <tr>
 <td>Authentication</td>
@@ -1324,13 +1324,13 @@ nightly. Losing the key only logs every client out.</p>
 <h2 id="usage">Usage<a class="headerlink" href="#usage" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Add the person to <code>vaultwarden-users</code> in Authentik. Membership is the account.</li>
-<li>In a Bitwarden client, set the server to <code>https://vault.infra.k8s.wlkr.ch</code>
+<li>In a Bitwarden client, set the server to <code>https://vaultwarden.infra.k8s.wlkr.ch</code>
    under <strong>Self-hosted</strong>, choose single sign-on, and log in at Authentik.</li>
 <li>Choose a master password on the first login.</li>
 </ol>
 <h2 id="health-check">Health check<a class="headerlink" href="#health-check" title="Permanent link">&para;</a></h2>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>kubectl<span class="w"> </span>-n<span class="w"> </span>vaultwarden<span class="w"> </span>get<span class="w"> </span>pods,pvc,cluster,externalsecret,pushsecret
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>curl<span class="w"> </span>-s<span class="w"> </span>https://vault.infra.k8s.wlkr.ch/alive
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>curl<span class="w"> </span>-s<span class="w"> </span>https://vaultwarden.infra.k8s.wlkr.ch/alive
 </span></code></pre></div>
 <p>The pod is <code>Running</code>, the <code>Cluster</code> is healthy, the <code>PushSecret</code> and the
 <code>ExternalSecret</code> are <code>Ready</code>, and <code>/alive</code> prints a timestamp.</p>
