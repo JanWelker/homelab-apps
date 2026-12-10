@@ -71,6 +71,13 @@ spec:
                 secretKeyRef:
                   name: vaultwarden-config
                   key: oidc-client-secret
+            # Nobody creates an organization unasked, and shared vaults keep a log
+            - name: ORG_CREATION_USERS
+              value: none
+            - name: ORG_EVENTS_ENABLED
+              value: "true"
+            - name: EVENTS_DAYS_RETAIN
+              value: "365"
             # No outbound fetches: no icons, no push relay, no admin page
             - name: DISABLE_ICON_DOWNLOAD
               value: "true"
