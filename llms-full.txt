@@ -1429,6 +1429,8 @@ The database should report `Cluster in healthy state` and the script should answ
 | One replica, `Recreate` | The data volume is `ReadWriteOnce` |
 | `DATABASE_URL` from `vaultwarden-db-app`, key `uri` | See [the contract](<https://homelab.wlkr.ch/platform/cloudnative-pg/#the-contract>) |
 | `SSO_ONLY`, `SIGNUPS_ALLOWED=false` | Authentik decides who has an account; see [OIDC](<#oidc>) |
+| `ORG_CREATION_USERS=none` | The default lets every user create an organization and invite any address into it. To create one, set your own address here for as long as it takes, then set it back; existing organizations are unaffected. The value is in a public manifest, which is why no address stays in it |
+| `ORG_EVENTS_ENABLED`, `EVENTS_DAYS_RETAIN=365` | An organization's event log, off by default, records who read, changed or shared an item of a shared vault; without the retention the cleanup job never runs |
 | No `ADMIN_TOKEN` | The admin page stays off: nothing it configures is needed, and it is the one page that would hold a server-wide credential |
 | `DISABLE_ICON_DOWNLOAD`, `ICON_CACHE_TTL=0` | No website icons: fetching them dials every site in the vault. No push relay either, which would go through Bitwarden's servers |
 | `IP_HEADER`, the pod CIDR in `IP_HEADER_TRUSTED_PROXIES` | The login rate limits count the client, not Cilium's Envoy; see [Behind the Gateway](<https://homelab-apps.wlkr.ch/conventions/index.md#behind-the-gateway>) |

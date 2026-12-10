@@ -1228,6 +1228,14 @@ is plain manifests around the official image, per
 <td>Authentik decides who has an account; see <a href="#oidc">OIDC</a></td>
 </tr>
 <tr>
+<td><code>ORG_CREATION_USERS=none</code></td>
+<td>The default lets every user create an organization and invite any address into it. To create one, set your own address here for as long as it takes, then set it back; existing organizations are unaffected. The value is in a public manifest, which is why no address stays in it</td>
+</tr>
+<tr>
+<td><code>ORG_EVENTS_ENABLED</code>, <code>EVENTS_DAYS_RETAIN=365</code></td>
+<td>An organization's event log, off by default, records who read, changed or shared an item of a shared vault; without the retention the cleanup job never runs</td>
+</tr>
+<tr>
 <td>No <code>ADMIN_TOKEN</code></td>
 <td>The admin page stays off: nothing it configures is needed, and it is the one page that would hold a server-wide credential</td>
 </tr>
