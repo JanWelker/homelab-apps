@@ -407,7 +407,7 @@ Each session is a Claude Code instance that keeps running when the laptop is clo
 | `targetRevision` is the chart and image version | From 1.0 the chart version is the image version, and its packaged values pin the image by digest, so a re-pushed tag cannot change a running session. Claude Code is fetched and verified at pod start in the version of `modules.claude-code.version`, by default the one the chart release was tested with |
 | `persistence.existingClaim: claude-homelab`, declared in `pvc.yaml` | The home volume of the 0.x release, which the 1.0 chart no longer renders; `pvc.yaml` keeps it in Git with `Prune=false,Delete=false`. The 1.0 chart names its objects `mooring-<session>`; the claim keeps the old name, so the repositories, the login and the SSH host keys carry over |
 | TLS ends in a proxy sidecar from the same image, with a per-session `Certificate` | Cilium's Gateway only passes `TLSRoute` traffic through, it cannot terminate it; sshd itself listens on loopback only |
-| `resources` in each session's values | An agent idles between prompts; the chart's default request does not fit beside the rest of the workers. The limit leaves room for builds and subagents |
+| `resources` in each session's values | The request covers a session's measured p95, so busy sessions do not stack on one worker. The limit leaves room for builds and subagents |
 | `ssh.authorizedKeys` holds one key per session, used for nothing else | The listener is on the public Gateway, so a key is a login from the Internet; a leaked key opens its own session only, with every token that session holds. Public keys are not secret; the private ones are guarded like the laptop itself |
 
 ### Sessions

@@ -1465,7 +1465,7 @@ platform's.</p>
 </tr>
 <tr>
 <td><code>resources</code> in each session's values</td>
-<td>An agent idles between prompts; the chart's default request does not fit beside the rest of the workers. The limit leaves room for builds and subagents</td>
+<td>The request covers a session's measured p95, so busy sessions do not stack on one worker. The limit leaves room for builds and subagents</td>
 </tr>
 <tr>
 <td><code>ssh.authorizedKeys</code> holds one key per session, used for nothing else</td>
