@@ -52,12 +52,12 @@ spec:
           persistence:
             existingClaim: claude-homelab
             storageClass: rook-ceph-block
-          # Idle most of the time; see docs/claude-agents.md#configuration
+          # Sized from measured use; see docs/claude-agents.md#configuration
           resources:
             agent:
               requests:
                 cpu: 100m
-                memory: 320Mi
+                memory: 2Gi
               limits:
                 memory: 4Gi
           modules:
