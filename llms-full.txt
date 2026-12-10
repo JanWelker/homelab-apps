@@ -1448,9 +1448,21 @@ The provider, the `vaultwarden-users` group and its binding live in the platform
 
 The master password still encrypts the vault and is not Authentik's: nobody can reset it, and a forgotten one loses that vault.
 
+Authentik decides who may log in, not who stays logged in:
+
+| Path | What Authentik controls |
+| --- | --- |
+| A new login | Everything: the group binding and the second factor are checked |
+| A logged-in client | Nothing until the user is deactivated. Authentik checks the group only at login; the refresh token lasts 30 days, is renewed at every use and outlives the Authentik session |
+| A personal API key, under **Settings → Security → Keys** | Nothing. `SSO_ONLY` does not cover the key's login, which also skips the second factor; it returns the vault still encrypted |
+
+Hence the steps in [Removing a person](<#removing-a-person>).
+
 ### Storage
 
-The vault items are in the database: WAL and nightly base backups to its prefix of `offsite`, per [Conventions → PostgreSQL](<https://homelab-apps.wlkr.ch/conventions/index.md#3-postgresql-is-always-a-cloudnativepg-cluster>). The PVC holds attachments, Sends and `rsa_key.pem`; Velero snapshots it nightly. Losing the key only logs every client out.
+The vault items are in the database: WAL and nightly base backups to its prefix of `offsite`, per [Conventions → PostgreSQL](<https://homelab-apps.wlkr.ch/conventions/index.md#3-postgresql-is-always-a-cloudnativepg-cluster>). The PVC holds attachments, Sends and `rsa_key.pem`; Velero snapshots it nightly. Losing the key only logs every client out; a copy of it in the wrong hands, together with the database, signs a session for any account.
+
+The database backups are not encrypted in the bucket ([why](<https://homelab.wlkr.ch/platform/cloudnative-pg/#backups>)). Each vault in them is, under its master password, so that password is what stands between a leaked backup and the logins: see [Usage](<#usage>).
 
 ### Secrets
 
@@ -1471,9 +1483,33 @@ The rules in `vaultwarden/networkpolicy.yaml`. The shape is [Conventions → Shi
 
 ## Usage
 
-1. Add the person to `vaultwarden-users` in Authentik. Membership is the account.
+1. Add the person to `vaultwarden-users` in Authentik. Membership lets them log in and create their account.
 2. In a Bitwarden client, set the server to `https://vaultwarden.infra.k8s.wlkr.ch` under **Self-hosted**, choose single sign-on, and log in at Authentik.
-3. Choose a master password on the first login.
+3. Choose a master password on the first login: a long passphrase used nowhere else, since it alone protects the vault in every backup.
+4. Turn off **Settings → Appearance → Show website icons** in each client. The server fetches no icons, so the clients only ask it in vain, once per vault entry.
+
+### Removing a person
+
+Taking them out of `vaultwarden-users` stops the next login and nothing else; see the table in [OIDC](<#oidc>).
+
+1. Deactivate the user in Authentik. That deletes their tokens, and their clients stop syncing when the current access token expires, within the hour.
+2. Remove them from every organization, under **Members**.
+3. Disable the account and end its sessions. The admin page is off, so this is what its **Disable** button does, by hand:
+
+   ```bash
+   kubectl -n vaultwarden exec -it vaultwarden-db-1 -c postgres -- psql vaultwarden
+   ```
+
+   ```sql
+   BEGIN;
+   UPDATE users SET enabled = false, security_stamp = gen_random_uuid()::text
+     WHERE email = '<address>';
+   DELETE FROM devices
+     WHERE user_uuid = (SELECT uuid FROM users WHERE email = '<address>');
+   COMMIT;
+   ```
+
+   A disabled account's API key is refused too.
 
 ## Health check
 

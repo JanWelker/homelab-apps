@@ -880,6 +880,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Usage">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#removing-a-person" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Removing a person
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1085,6 +1102,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Usage">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#removing-a-person" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Removing a person
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1282,12 +1316,41 @@ Vaultwarden keys an account on the token's <code>iss</code> and <code>sub</code>
 </table>
 <p>The master password still encrypts the vault and is not Authentik's: nobody
 can reset it, and a forgotten one loses that vault.</p>
+<p>Authentik decides who may log in, not who stays logged in:</p>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>What Authentik controls</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A new login</td>
+<td>Everything: the group binding and the second factor are checked</td>
+</tr>
+<tr>
+<td>A logged-in client</td>
+<td>Nothing until the user is deactivated. Authentik checks the group only at login; the refresh token lasts 30 days, is renewed at every use and outlives the Authentik session</td>
+</tr>
+<tr>
+<td>A personal API key, under <strong>Settings &rarr; Security &rarr; Keys</strong></td>
+<td>Nothing. <code>SSO_ONLY</code> does not cover the key's login, which also skips the second factor; it returns the vault still encrypted</td>
+</tr>
+</tbody>
+</table>
+<p>Hence the steps in <a href="#removing-a-person">Removing a person</a>.</p>
 <h3 id="storage">Storage<a class="headerlink" href="#storage" title="Permanent link">&para;</a></h3>
 <p>The vault items are in the database: WAL and nightly base backups to its
 prefix of <code>offsite</code>, per
 <a href="../conventions/#3-postgresql-is-always-a-cloudnativepg-cluster">Conventions → PostgreSQL</a>.
 The PVC holds attachments, Sends and <code>rsa_key.pem</code>; Velero snapshots it
-nightly. Losing the key only logs every client out.</p>
+nightly. Losing the key only logs every client out; a copy of it in the
+wrong hands, together with the database, signs a session for any account.</p>
+<p>The database backups are not encrypted in the bucket
+(<a href="https://homelab.wlkr.ch/platform/cloudnative-pg/#backups">why</a>). Each
+vault in them is, under its master password, so that password is what stands
+between a leaked backup and the logins: see <a href="#usage">Usage</a>.</p>
 <h3 id="secrets">Secrets<a class="headerlink" href="#secrets" title="Permanent link">&para;</a></h3>
 <p><code>kv/vaultwarden/oidc</code> holds the client secret, written once by the
 <code>PushSecret</code> in <code>secrets.yaml</code> and read by Authentik through its own
@@ -1331,14 +1394,42 @@ nightly. Losing the key only logs every client out.</p>
 </table>
 <h2 id="usage">Usage<a class="headerlink" href="#usage" title="Permanent link">&para;</a></h2>
 <ol>
-<li>Add the person to <code>vaultwarden-users</code> in Authentik. Membership is the account.</li>
+<li>Add the person to <code>vaultwarden-users</code> in Authentik. Membership lets them
+   log in and create their account.</li>
 <li>In a Bitwarden client, set the server to <code>https://vaultwarden.infra.k8s.wlkr.ch</code>
    under <strong>Self-hosted</strong>, choose single sign-on, and log in at Authentik.</li>
-<li>Choose a master password on the first login.</li>
+<li>Choose a master password on the first login: a long passphrase used
+   nowhere else, since it alone protects the vault in every backup.</li>
+<li>Turn off <strong>Settings &rarr; Appearance &rarr; Show website icons</strong> in each
+   client. The server fetches no icons, so the clients only ask it in vain,
+   once per vault entry.</li>
+</ol>
+<h3 id="removing-a-person">Removing a person<a class="headerlink" href="#removing-a-person" title="Permanent link">&para;</a></h3>
+<p>Taking them out of <code>vaultwarden-users</code> stops the next login and nothing else;
+see the table in <a href="#oidc">OIDC</a>.</p>
+<ol>
+<li>Deactivate the user in Authentik. That deletes their tokens, and their
+   clients stop syncing when the current access token expires, within the
+   hour.</li>
+<li>Remove them from every organization, under <strong>Members</strong>.</li>
+<li>
+<p>Disable the account and end its sessions. The admin page is off, so this
+   is what its <strong>Disable</strong> button does, by hand:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>kubectl<span class="w"> </span>-n<span class="w"> </span>vaultwarden<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>vaultwarden-db-1<span class="w"> </span>-c<span class="w"> </span>postgres<span class="w"> </span>--<span class="w"> </span>psql<span class="w"> </span>vaultwarden
+</span></code></pre></div>
+<div class="language-sql highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">BEGIN</span><span class="p">;</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="k">UPDATE</span><span class="w"> </span><span class="n">users</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">false</span><span class="p">,</span><span class="w"> </span><span class="n">security_stamp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">gen_random_uuid</span><span class="p">()::</span><span class="nb">text</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span><span class="k">WHERE</span><span class="w"> </span><span class="n">email</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'&lt;address&gt;'</span><span class="p">;</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="k">DELETE</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">devices</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">  </span><span class="k">WHERE</span><span class="w"> </span><span class="n">user_uuid</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="k">SELECT</span><span class="w"> </span><span class="n">uuid</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">users</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">email</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'&lt;address&gt;'</span><span class="p">);</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="k">COMMIT</span><span class="p">;</span>
+</span></code></pre></div>
+<p>A disabled account's API key is refused too.</p>
+</li>
 </ol>
 <h2 id="health-check">Health check<a class="headerlink" href="#health-check" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>kubectl<span class="w"> </span>-n<span class="w"> </span>vaultwarden<span class="w"> </span>get<span class="w"> </span>pods,pvc,cluster,externalsecret,pushsecret
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>curl<span class="w"> </span>-s<span class="w"> </span>https://vaultwarden.infra.k8s.wlkr.ch/alive
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>kubectl<span class="w"> </span>-n<span class="w"> </span>vaultwarden<span class="w"> </span>get<span class="w"> </span>pods,pvc,cluster,externalsecret,pushsecret
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>curl<span class="w"> </span>-s<span class="w"> </span>https://vaultwarden.infra.k8s.wlkr.ch/alive
 </span></code></pre></div>
 <p>The pod is <code>Running</code>, the <code>Cluster</code> is healthy, the <code>PushSecret</code> and the
 <code>ExternalSecret</code> are <code>Ready</code>, and <code>/alive</code> prints a timestamp.</p>
