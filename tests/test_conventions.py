@@ -38,8 +38,11 @@ AGENT_CHART = (
 )
 SOMUCH_CHART = "the chart renders it with no value to change it; somuch-cloud, as #231 noted"
 SESSIONS = ("homelab",)
+# The session's policy, and its workers' and their activator's.
 SESSION_POLICIES = {
-    f"claude-{s}: CiliumNetworkPolicy claude-{s}/mooring-{s}": AGENT_CHART for s in SESSIONS
+    f"claude-{s}: CiliumNetworkPolicy claude-{s}/mooring-{s}{part}": AGENT_CHART
+    for s in SESSIONS
+    for part in ("", "-activator", "-workers")
 }
 SEED_REDIRECT = "the /seed rule only redirects; the page rule sets the headers"
 
