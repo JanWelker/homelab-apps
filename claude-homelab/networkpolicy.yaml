@@ -62,8 +62,8 @@ spec:
     the LAN, the nodes' LAN side and the Gateway addresses with them, and so
     is the router's public address, which hairpin NAT would turn back into
     the apps Gateway.
-    Inside the cluster, Prometheus, Hubble Relay, the Argo CD server and
-    OpenBao, which the session diagnoses with; the API server is in the
+    Inside the cluster, Prometheus, Loki, Hubble Relay, the Argo CD server
+    and OpenBao, which the session diagnoses with; the API server is in the
     session's own policy. Argo CD through argo-grpc also needs the server
     pod, because the Gateway checks the caller's egress against it.
   endpointSelector:
@@ -88,6 +88,14 @@ spec:
       toPorts:
         - ports:
             - port: "9090"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: logging
+            k8s:app.kubernetes.io/name: loki
+      toPorts:
+        - ports:
+            - port: "3100"
               protocol: TCP
     - toEndpoints:
         - matchLabels:
