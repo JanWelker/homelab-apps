@@ -226,9 +226,8 @@ account outside the cluster, such as a model API key, is typed in with
 it. Database passwords are neither, because CloudNativePG generates them
 (rule 3).
 
-OIDC client credentials go in the application's own `kv/<app>/config`, never
-under `kv/authentik/config`, where that wholesale replace would make adding an
-application an Authentik outage.
+Share only OIDC fields at `kv/<app>/oidc`. A `PushSecret` copying an existing
+ID follows its source `ExternalSecret` at wave `0`.
 
 Exception: the `claude-*` sessions' `ExternalSecret`s come from the chart and
 read `kv/claude-<session>/github`, the prefix of their own namespace; see

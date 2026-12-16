@@ -434,8 +434,12 @@ def test_secrets_come_from_the_namespace_path_in_openbao(rendered):
             for key in remote_keys(secret)
             if not key.startswith(f"{namespace}/")
         ]
-        if secret["kind"] == "PushSecret" and wave(secret) != -2:
-            violations.append(f"{name}: sync wave -2, ahead of the ExternalSecret")
+        if secret["kind"] == "PushSecret":
+            if "generatorRef" in secret["spec"]["selector"]:
+                if wave(secret) != -2:
+                    violations.append(f"{name}: sync wave -2, ahead of the ExternalSecret")
+            elif wave(secret) < 0:
+                violations.append(f"{name}: publish from a Secret after its ExternalSecret")
         if secret["kind"] == "ExternalSecret" and wave(secret) <= -2:
             violations.append(f"{name}: a later sync wave than the generated values at -2")
         account = accounts.get(namespace)
@@ -447,6 +451,17 @@ def test_secrets_come_from_the_namespace_path_in_openbao(rendered):
         if wave(obj) != -2
     ]
     strict(sorted(set(violations)), f"{CONVENTIONS}#7-real-secrets-come-from-openbao")
+
+
+def test_dependency_track_shares_only_the_public_client_id(rendered):
+    publish = next(
+        obj["spec"]
+        for _, obj in objects(rendered, "PushSecret")
+        if obj["metadata"]["name"] == "dependency-track-oidc"
+    )
+    assert publish["selector"]["secret"]["name"] == "dependency-track-config"
+    assert [item["match"]["secretKey"] for item in publish["data"]] == ["oidc-client-id"]
+    assert remote_keys({"kind": "PushSecret", "spec": publish}) == ["dependency-track/oidc"]
 
 
 # --- Routes ------------------------------------------------------------------

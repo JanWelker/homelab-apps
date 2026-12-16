@@ -29,7 +29,7 @@ whether a policy holds across the portfolio.
 | Authentication | Authentik OIDC, code flow with PKCE; `admin` suspended, kept as break-glass |
 | Storage | A PVC for uploaded BOM files and the mirrored feeds |
 | Database | CloudNativePG `Cluster` `dependency-track-db` |
-| Secrets | `kv/dependency-track/config` and `kv/dependency-track/sbom-upload` in OpenBao |
+| Secrets | [OpenBao paths](#secrets) |
 | Files | [`dependency-track/`](https://github.com/JanWelker/homelab-apps/tree/main/dependency-track) |
 
 ## Configuration
@@ -128,7 +128,7 @@ What the workload side has to match:
 | --- | --- |
 | `client_type: public`, no `client_secret` | The frontend is a browser application and authenticates with authorization code plus PKCE; there is nowhere to keep a secret and the API server only validates the resulting ID token |
 | `redirect_uris` ends in `/static/oidc-callback.html` | The page the frontend ships for the return leg |
-| `client_id` from `!Env` | Authentik reads it from its own `ExternalSecret` on `kv/dependency-track/config`, the same value both Deployments read |
+| `client_id` from `!Env` | Authentik reads only the public ID from `kv/dependency-track/oidc` |
 | A `dependency-track-admins` group | Mapped to the `Administrators` team, so the `groups` claim is what grants admin, in the shape [ArgoCD and Grafana](https://homelab.wlkr.ch/platform/authentik/#groups-and-roles) already use. The blueprint declares the group because it is the contract; who is in it stays in Authentik and out of Git |
 
 The issuer is `https://auth.k8s.wlkr.ch/application/o/dependency-track/`,
@@ -139,16 +139,17 @@ the slash. Use `auth.k8s.wlkr.ch`, Authentik's only hostname; see
 
 ### Secrets
 
-Two paths. `kv/dependency-track/config` is written once by the `PushSecret`
-in `secrets.yaml` and never overwritten — see [Generated secrets](https://homelab.wlkr.ch/platform/openbao/#generated-secrets); its template turns 32
-generated characters into the base64 the chart wants for `kek`.
-`kv/dependency-track/sbom-upload` is written by `make bao-secrets` in the
-platform repository.
+The [generator](https://homelab.wlkr.ch/platform/openbao/#generated-secrets)
+writes `config` once, base64-encoding `kek`. After ESO materialises it,
+`dependency-track-oidc` publishes only the existing client ID to `oidc`.
+Wait for that `PushSecret` to sync before switching Authentik.
+`make bao-secrets` writes `sbom-upload`.
 
 | Path | Key | Read by |
 | --- | --- | --- |
 | `kv/dependency-track/config` | `kek` | The API server, as the key encryption key for the secrets it stores |
-| `kv/dependency-track/config` | `oidc-client-id` | The API server, the frontend **and** Authentik, through two `ExternalSecret`s |
+| `kv/dependency-track/config` | `oidc-client-id` | API server and frontend |
+| `kv/dependency-track/oidc` | `oidc-client-id` | Authentik |
 | `kv/dependency-track/sbom-upload` | `api-key` | The upload job |
 
 The API key is its own path because Dependency-Track issues it, after the
