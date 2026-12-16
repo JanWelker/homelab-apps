@@ -44,6 +44,8 @@ A new application needs a page in `docs/`, registered in `zensical.toml` under
 `nav` and under `plugins.llmstxt.sections` (which builds `llms.txt` for LLM
 clients). The site builds with `--strict`, so an unregistered page fails CI.
 
+Coding agents: start with [AGENTS.md](AGENTS.md).
+
 ## Local checks
 
 The same linters CI runs:
@@ -53,8 +55,10 @@ uv sync                      # once
 uv run pre-commit install    # once; runs the linters below on every commit
 uv run yamllint --strict -f github .
 uv run zensical build --clean --strict
-npx --package markdownlint-cli2 markdownlint-cli2 '**/*.md' '!**/.venv' '!site'
-npx --package renovate@latest renovate-config-validator
+npm ci --ignore-scripts --prefix .github/tools
+.github/tools/node_modules/.bin/markdownlint-cli2 '**/*.md' '!**/.venv' '!**/node_modules' '!site'
+.github/tools/node_modules/.bin/renovate-config-validator --no-global renovate.json
+make fonts-check             # vendored fonts only
 uv run ruff check . && uv run ruff format --check .   # scripts/ and tests/
 uv run pytest -q
 shellcheck -x --severity=warning scripts/*.sh   # shell only

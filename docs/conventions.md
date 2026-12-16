@@ -26,9 +26,8 @@ why every Application excludes it from its own source:
       exclude: "application.yaml"
 ```
 
-Exception: in the `claude-*` sessions only the directory source carries it,
-because their OCI chart source has no directory to act on; see
-[Claude agents](claude-agents.md#configuration).
+When an Application combines a directory and a chart, only the directory
+source carries the exclusion.
 
 ## The rules
 
@@ -168,9 +167,8 @@ Which shape applies is decided by what the application supports:
   form, and keep at most one local admin as break-glass. Dependency-Track is
   the worked example.
 - **It does not.** Point its `HTTPRoute` at `authentik-server` in the
-  `authentik` namespace, so the outpost authenticates in front of it. Home
-  Assistant is the worked example; where the application has its own login this
-  is defence in depth, not single sign-on.
+  `authentik` namespace. Where the application also has its own login, as
+  [Umami](umami.md#configuration) does, the outpost adds a second check.
 - **It has no browser session.** An API carries its own credential, since an
   outpost would answer its caller with a login page:
   [Knead Time](kneadtime.md) has none and CORS admits one origin, the
