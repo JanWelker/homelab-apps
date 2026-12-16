@@ -882,9 +882,9 @@ The [Wollbi Adventsfenster pitfalls](<https://homelab-apps.wlkr.ch/advent-wollbi
 
 # Flowscape
 
-[Flowscape](<https://github.com/JanWelker/flowscape>) draws the whole cluster's network traffic as one 3D scene: namespaces as platforms, workloads as lights, every conversation an arc with sparks coloured by verdict. Hubble UI shows one namespace at a time; this answers "who talks to whom across namespaces, and what would a policy have dropped" in one picture. Its upstream is the user's own repository, and it deploys as plain manifests around that image, per [Conventions → Official upstream sources only](<https://homelab-apps.wlkr.ch/conventions/index.md#2-official-upstream-sources-only>).
+[Flowscape](<https://github.com/JanWelker/flowscape>) maps Hubble traffic across the whole cluster. In Districts, each namespace is a city block, each workload a building and each conversation an arc coloured by verdict. Strata groups the same workloads by node. Flow Lens shows who talks to a single workload and whom it calls. Plain manifests deploy the owner's own image, per [Conventions → Official upstream sources only](<https://homelab-apps.wlkr.ch/conventions/index.md#2-official-upstream-sources-only>).
 
-![Flowscape showing the demo cluster](<https://raw.githubusercontent.com/JanWelker/flowscape/main/docs/screenshot.png>)
+![Districts showing the demo cluster](<https://raw.githubusercontent.com/JanWelker/flowscape/main/docs/districts.png>)
 
 ## At a glance
 
@@ -925,16 +925,19 @@ Every rule in `flowscape/networkpolicy.yaml`, and why it is there. The shape is 
 
 | Control | Effect |
 | --- | --- |
-| Drag, scroll | Orbit and zoom; the scene auto-rotates until the first drag |
-| Group by | Platforms are namespaces or cluster nodes; the switch animates the regrouping, and in node view the arcs between platforms are the traffic that crosses the WireGuard mesh |
+| Namespace / Node | Switch between Districts and Strata; **Cross-node only** shows traffic between workloads known to run on different nodes |
+| Drag, scroll | Orbit and zoom; the rotation button starts or stops automatic rotation |
+| `/` or click a building | Search for a workload or select it on the map to open Flow Lens |
+| Click a peer in Flow Lens | Follow its traffic; **2 hops** shows adjacent conversations, not a trace of one request |
+| Click an arc, ribbon or rate | Inspect counters, ports, HTTP paths, DNS names and drop reasons |
+| `h` | Open or close Filters |
 | Node chips | Hover to highlight the workloads on that machine, click to hide them; a red dot marks a node Hubble Relay cannot reach |
-| Click a light or an arc | Counters, rates over the window, ports, HTTP paths and DNS names seen at L7, drop reasons, a sparkline |
 | Namespace chips | Hide a namespace; alt-click shows only that one |
 | Verdict and protocol chips | Hide arcs and sparks of that kind |
 | Window slider | 10 s to 5 min; rates and the sparkline follow |
-| `space`, `f` | Pause, fit the ring into the view |
+| `space`, `f`, `Esc` | Pause or resume, fit the map, close the current menu or view |
 
-`world` is split by the name the Hubble DNS proxy resolved, so an arc to `github.com` and one to `smtp.mailbox.org` are distinct. `kube-apiserver` and `ingress` sit on the outer ring; the Gateway's Envoy is `ingress`, which is why user traffic arrives from there. The cluster's nodes sit at the back of that ring under their own names: a flow's reporting agent places the pod on its node, and the `host` and `remote-node` identities resolve to the machine once one flow there has shown its address as `host`. Nothing is read from the API server for this.
+`world` is split by the name the Hubble DNS proxy resolved, so an arc to `github.com` and one to `smtp.mailbox.org` are distinct. `kube-apiserver` and `ingress` sit at the edges of the map. The Gateway's Envoy is `ingress`, which is why user traffic arrives from there. Workloads stay on the `unplaced` deck until a reporting agent identifies their node. The `host` and `remote-node` identities resolve to a machine once a flow there has shown its address as `host`.
 
 Without the cluster, the same binary runs on a laptop with `--demo` or replays a capture; the [README](<https://github.com/JanWelker/flowscape#run-it>) has both.
 
