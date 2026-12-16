@@ -10,8 +10,7 @@ metadata:
 spec:
   description: >-
     Default-deny ingress. The Gateway, Prometheus for the database, the
-    CloudNativePG operator, the namespace itself and the node's health
-    probes.
+    CloudNativePG operator and the node's health probes.
   endpointSelector: {}
   ingress:
     - fromEndpoints:
@@ -74,6 +73,13 @@ spec:
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: vaultwarden
+  ingressDeny:
+    - fromEndpoints:
+        - {}
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
   egress:
     - toEndpoints:
         - matchLabels:

@@ -11,8 +11,7 @@ spec:
   description: >-
     Default-deny ingress. The Authentik outpost, not the Gateway, reaches
     the pod, for the tracker paths as much as for the dashboard;
-    Prometheus, the CloudNativePG operator, the namespace itself and the
-    node's health probes.
+    Prometheus, the CloudNativePG operator and the node's health probes.
   endpointSelector: {}
   ingress:
     - fromEndpoints:
@@ -68,6 +67,28 @@ spec:
   egress:
     - toEndpoints:
         - {}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: umami
+  namespace: umami
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  description: >-
+    The app itself: Authentik's login path and the outpost-forwarded
+    dashboard, and nothing from the same namespace on 3000.
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: umami
+  ingressDeny:
+    - fromEndpoints:
+        - {}
+      toPorts:
+        - ports:
+            - port: "3000"
+              protocol: TCP
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
