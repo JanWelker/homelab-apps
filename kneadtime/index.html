@@ -1266,12 +1266,12 @@ is <a href="../conventions/#5-ship-a-ciliumnetworkpolicy">Conventions → Ship a
 </thead>
 <tbody>
 <tr>
-<td>Ingress from the namespace, from <code>host</code> and <code>remote-node</code>; egress to the namespace</td>
-<td>The rules every policy carries: <a href="https://homelab.wlkr.ch/platform/security-policies/#what-every-policy-contains">What every policy contains</a></td>
+<td>Namespace peers and host probes</td>
+<td><a href="https://homelab.wlkr.ch/platform/security-policies/#what-every-policy-contains">Shared rules</a> keep database traffic working</td>
 </tr>
 <tr>
-<td>Ingress on 8080 from <code>ingress</code></td>
-<td>The Gateway reaches the pod directly; there is no outpost to skip</td>
+<td>Gateway on 8080; deny local pod callers</td>
+<td>Only the proxy supplies client IPs</td>
 </tr>
 <tr>
 <td>Ingress from Prometheus on 8080 and 9187, <code>GET /metrics</code> only</td>

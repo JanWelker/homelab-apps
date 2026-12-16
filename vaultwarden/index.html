@@ -1367,12 +1367,12 @@ between a leaked backup and the logins: see <a href="#usage">Usage</a>.</p>
 </thead>
 <tbody>
 <tr>
-<td>Ingress from the namespace, from <code>host</code> and <code>remote-node</code>; egress to the namespace</td>
-<td><a href="https://homelab.wlkr.ch/platform/security-policies/#what-every-policy-contains">What every policy contains</a></td>
+<td>Namespace peers and host probes</td>
+<td><a href="https://homelab.wlkr.ch/platform/security-policies/#what-every-policy-contains">Shared rules</a> preserve database access</td>
 </tr>
 <tr>
-<td>Ingress from <code>ingress</code> on 8080</td>
-<td>The Gateway reaches the server directly, the websocket for live sync included</td>
+<td>Gateway on 8080; deny local pod callers</td>
+<td>Protect forwarded IPs, including live sync</td>
 </tr>
 <tr>
 <td>Ingress from Prometheus on 9187, <code>GET /metrics</code> only</td>

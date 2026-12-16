@@ -42,8 +42,8 @@ The rules in `kneadtime/networkpolicy.yaml`, and why each is there. The shape is
 
 | Rule | Why |
 | --- | --- |
-| Ingress from the namespace, from `host` and `remote-node`; egress to the namespace | The rules every policy carries: [What every policy contains](<https://homelab.wlkr.ch/platform/security-policies/#what-every-policy-contains>) |
-| Ingress on 8080 from `ingress` | The Gateway reaches the pod directly; there is no outpost to skip |
+| Namespace peers and host probes | [Shared rules](<https://homelab.wlkr.ch/platform/security-policies/#what-every-policy-contains>) keep database traffic working |
+| Gateway on 8080; deny local pod callers | Only the proxy supplies client IPs |
 | Ingress from Prometheus on 8080 and 9187, `GET /metrics` only | The app's counters and the database's exporter |
 | Ingress from `cnpg-system` on 8000 | The operator reads the instance manager's status |
 | Egress to the four push-service names on 443 | Apple, Google, Mozilla and Microsoft are where subscriptions live. The service refuses any other host at request time, so this list and the code's allow-list are one decision taken twice |

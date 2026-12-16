@@ -1276,12 +1276,12 @@ rollout and debugging are in
 </thead>
 <tbody>
 <tr>
-<td>Ingress from the namespace, from <code>host</code> and <code>remote-node</code>; egress to the namespace</td>
-<td>The rules every policy carries: <a href="https://homelab.wlkr.ch/platform/security-policies/#what-every-policy-contains">What every policy contains</a></td>
+<td>Namespace peers and host probes</td>
+<td><a href="https://homelab.wlkr.ch/platform/security-policies/#what-every-policy-contains">Shared rules</a> keep database traffic working</td>
 </tr>
 <tr>
-<td>Ingress on 3000 from the Authentik server pods only</td>
-<td>The outpost proxies the tracker paths as well as the dashboard, so the Gateway never talks to the pod. No <code>fromEntities: ingress</code>, so a request straight from the Gateway cannot skip the login</td>
+<td>Authentik on 3000; deny local pod callers</td>
+<td>The outpost proxies tracker and dashboard requests; neither the Gateway nor local pods supply client IPs directly</td>
 </tr>
 <tr>
 <td>Ingress from Prometheus on 9187, <code>GET /metrics</code> only</td>

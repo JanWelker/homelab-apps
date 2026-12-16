@@ -68,8 +68,8 @@ The rules in `vaultwarden/networkpolicy.yaml`. The shape is [Conventions → Shi
 
 | Rule | Why |
 | --- | --- |
-| Ingress from the namespace, from `host` and `remote-node`; egress to the namespace | [What every policy contains](<https://homelab.wlkr.ch/platform/security-policies/#what-every-policy-contains>) |
-| Ingress from `ingress` on 8080 | The Gateway reaches the server directly, the websocket for live sync included |
+| Namespace peers and host probes | [Shared rules](<https://homelab.wlkr.ch/platform/security-policies/#what-every-policy-contains>) preserve database access |
+| Gateway on 8080; deny local pod callers | Protect forwarded IPs, including live sync |
 | Ingress from Prometheus on 9187, `GET /metrics` only | The database's metrics; Vaultwarden exposes none |
 | Ingress from `cnpg-system` on 8000 | [Sync stuck on the database](<https://homelab-apps.wlkr.ch/conventions/index.md#sync-stuck-on-the-database>) |
 | Egress from the server to the Authentik server pods on 9000 and to `auth.k8s.wlkr.ch` on 443 | Discovery, keys and the token endpoint; both halves for the reason in [OpenCloud → Network policy](<https://homelab-apps.wlkr.ch/opencloud/index.md#network-policy>) |
