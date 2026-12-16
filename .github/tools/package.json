@@ -4,7 +4,7 @@
   "description": "Locked CI tools for Markdown lint and Renovate validation",
   "devDependencies": {
     "markdownlint-cli2": "0.24.2",
-    "renovate": "45.30.11"
+    "renovate": "45.32.2"
   },
   "overrides": {
     "@yarnpkg/core": {
