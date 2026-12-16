@@ -16,31 +16,26 @@ Deleting a directory without the cascade PR first orphans everything it
 deployed (`docs/conventions.md#removing-an-application`). How the platform syncs and retries is in the
 platform docs ([GitOps Strategy](https://homelab.wlkr.ch/architecture/gitops/)).
 
-- Long explanations belong in `docs/`, not in YAML comments.
+- ArgoCD applies merged changes. Diagnose with read-only access; fix
+  manifests in Git. Never expose credentials in output or commits.
+- Pin official sources; Renovate moves the pins. Long explanations belong in
+  `docs/`, not in YAML comments.
 - Changes land through PRs off `main`.
 
 ## Reading the docs
 
-`docs/` is the reference for this repository. The platform docs are one fetch
-away at <https://homelab.wlkr.ch/llms.txt> (page index) or
-<https://homelab.wlkr.ch/llms-full.txt> (every page). This site publishes the
-same two at <https://homelab-apps.wlkr.ch/llms.txt> and
-<https://homelab-apps.wlkr.ch/llms-full.txt>.
+Read `docs/` first. For platform changes, use the `homelab` checkout
+(`HOMELAB`, default `../homelab`) and its `AGENTS.md`. Its `.agents/skills/`
+runbooks are plain Markdown; run their commands from that repository's root.
+Without a checkout, start at <https://homelab.wlkr.ch/llms.txt> and fetch
+the relevant pages. Both sites also publish `/llms-full.txt`.
 
 ## Checks before pushing
 
-```bash
-uv run yamllint --strict -f github .
-uv run zensical build --clean --strict        # docs site; validates links and anchors
-npx --package markdownlint-cli2 markdownlint-cli2 '**/*.md' '!**/.venv' '!site'
-npx --package renovate@latest renovate-config-validator
-uv run ruff check . && uv run ruff format --check .   # python only
-uv run pytest -q                              # python only
-shellcheck -x --severity=warning scripts/*.sh   # shell only
-actionlint && uvx zizmor .github/workflows   # workflows only
-make dry-run-input && uv run pytest -q        # conventions over the render
-make dry-run                                  # a kind cluster and ../homelab at main
-```
+Run the applicable [local checks](README.md#local-checks) from the repository
+root. For manifest changes, run `make dry-run-input` before `uv run pytest -q`
+or render-dependent checks skip. Only `make dry-run` needs a disposable
+`kind-*` cluster. Report any skipped checks.
 
 ## Writing docs
 
