@@ -1324,9 +1324,8 @@ why every Application excludes it from its own source:</p>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="w">    </span><span class="nt">directory</span><span class="p">:</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">      </span><span class="nt">exclude</span><span class="p">:</span><span class="w"> </span><span class="s">"application.yaml"</span>
 </span></code></pre></div>
-<p>Exception: in the <code>claude-*</code> sessions only the directory source carries it,
-because their OCI chart source has no directory to act on; see
-<a href="../claude-agents/#configuration">Claude agents</a>.</p>
+<p>When an Application combines a directory and a chart, only the directory
+source carries the exclusion.</p>
 <h2 id="the-rules">The rules<a class="headerlink" href="#the-rules" title="Permanent link">&para;</a></h2>
 <h3 id="1-project-apps">1. <code>project: apps</code><a class="headerlink" href="#1-project-apps" title="Permanent link">&para;</a></h3>
 <p>The ApplicationSet fails the whole set rather than generate a workload in the
@@ -1435,9 +1434,8 @@ and a name list would be a firewall change per lookup; see
   form, and keep at most one local admin as break-glass. Dependency-Track is
   the worked example.</li>
 <li><strong>It does not.</strong> Point its <code>HTTPRoute</code> at <code>authentik-server</code> in the
-  <code>authentik</code> namespace, so the outpost authenticates in front of it. Home
-  Assistant is the worked example; where the application has its own login this
-  is defence in depth, not single sign-on.</li>
+  <code>authentik</code> namespace. Where the application also has its own login, as
+  <a href="../umami/#configuration">Umami</a> does, the outpost adds a second check.</li>
 <li><strong>It has no browser session.</strong> An API carries its own credential, since an
   outpost would answer its caller with a login page:
   <a href="../kneadtime/">Knead Time</a> has none and CORS admits one origin, the

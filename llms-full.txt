@@ -67,7 +67,7 @@ Everything beside `application.yaml` is what that Application deploys, which is 
       exclude: "application.yaml"
 ```
 
-Exception: in the `claude-*` sessions only the directory source carries it, because their OCI chart source has no directory to act on; see [Claude agents](<https://homelab-apps.wlkr.ch/claude-agents/index.md#configuration>).
+When an Application combines a directory and a chart, only the directory source carries the exclusion.
 
 ## The rules
 
@@ -142,7 +142,7 @@ Exception: the `homelab` session's policy allows every public address as a `toCI
 Which shape applies is decided by what the application supports:
 
 - **It speaks OIDC.** Configure it against Authentik, hide the local login form, and keep at most one local admin as break-glass. Dependency-Track is the worked example.
-- **It does not.** Point its `HTTPRoute` at `authentik-server` in the `authentik` namespace, so the outpost authenticates in front of it. Home Assistant is the worked example; where the application has its own login this is defence in depth, not single sign-on.
+- **It does not.** Point its `HTTPRoute` at `authentik-server` in the `authentik` namespace. Where the application also has its own login, as [Umami](<https://homelab-apps.wlkr.ch/umami/index.md#configuration>) does, the outpost adds a second check.
 - **It has no browser session.** An API carries its own credential, since an outpost would answer its caller with a login page: [Knead Time](<https://homelab-apps.wlkr.ch/kneadtime/index.md>) has none and CORS admits one origin, the [Shot Timer bridge](<https://homelab-apps.wlkr.ch/shot-bridge/index.md>) checks its own bearer key, and the [Claude agents](<https://homelab-apps.wlkr.ch/claude-agents/index.md>) admit SSH keys on a TLS passthrough.
 
 The OIDC provider's blueprint lives in the platform repository, because a blueprint has full access to Authentik; see [Authentik → Where a blueprint lives](<https://homelab.wlkr.ch/platform/authentik/#where-a-blueprint-lives>). The client credentials are generated here, by the generator and `PushSecret` in the application's `secrets.yaml` (rule 7), and read on Authentik's side by an `ExternalSecret` there, where the outpost's provider list and any `referencegrant.yaml` entry also live, so going behind SSO is deliberately two pull requests.
@@ -473,7 +473,7 @@ None is generated: each comes from an account outside the cluster. In the platfo
 | Path | Key | Read as |
 | --- | --- | --- |
 | `kv/claude-<session>/github` | `token` | `GH_TOKEN`: the fine-grained token for that session's repositories and `skills.repo`. Only when either is set |
-| `kv/claude-<session>/argocd` | `token` | The Argo CD `claude` account's API token, from `argocd account generate-token --account claude`. Only when `argocd.enabled` |
+| `kv/claude-<session>/argocd` | `token` | A separate [Argo CD agent token](<https://homelab.wlkr.ch/platform/argocd/#agent-account>) per session. Only when `argocd.enabled` |
 
 A rotated token needs no pod restart: the chart mounts both as files and the `gh`, `git` and `argocd` wrappers read them on every call. The `ExternalSecret` refreshes hourly, so force-sync it for an immediate switch; a login shell opened before keeps the old `GH_TOKEN` in its environment.
 
@@ -498,17 +498,15 @@ A fine-grained personal access token, one per session, so a leak costs that sess
 
 ### Adding a session
 
-The `claude-session` skill walks through these steps.
-
 1. In the platform repository, add `claude-<session>` as a Namespace in `pod-security.yaml` and to the `openbao-apps` list in `cluster-secret-store.yaml`; after the merge run `make bao-policies`.
 2. Create the token and write it to OpenBao (`make claude-session-pat`), so the `ExternalSecret` resolves on the first sync.
-3. Copy `claude-homelab/` to `claude-<session>/` without `serviceaccounts.yaml`, and replace the old name in `secrets.yaml` and `networkpolicy.yaml`.
+3. Copy `claude-homelab/` to `claude-<session>/` without the legacy `pvc.yaml` or `serviceaccounts.yaml`. Update the name in `secrets.yaml` and `networkpolicy.yaml`.
 4. In `application.yaml`, change `metadata.name`, `session`, `modules.repos.list`, the access toggles, `extraEgress`, `persistence.existingClaim` (drop it for a new session), the `remoteKey` paths, the directory source's `path` and `destination.namespace`, keep `modules.skills.repo`, and put the session's own key into `ssh.authorizedKeys` (see [SSH keys](<#ssh-keys>)).
-5. Add the session to [Sessions](<#sessions>) and merge. It answers at `<session>.ssh.wlkr.ch` once the Application is Healthy; then do the [first login](<#first-login>).
+5. Update `SESSIONS` in `tests/test_conventions.py` and [Sessions](<#sessions>). Merge. It answers at `<session>.ssh.wlkr.ch` once the Application is Healthy; then do the [first login](<#first-login>).
 
 ### Removing a session
 
-1. Delete `claude-<session>/` and its row in [Sessions](<#sessions>), and merge.
+1. Remove `claude-<session>/`, its `SESSIONS` entry in `tests/test_conventions.py` and its [Sessions](<#sessions>) row, then merge.
 2. The ApplicationSet preserves resources, so delete them by hand: `kubectl -n claude-<session> delete all,configmap,externalsecret,certificate,secret,tlsroute,ciliumnetworkpolicy,serviceaccount --all`; `pvc` is left out.
 3. The volume is kept on purpose (`helm.sh/resource-policy: keep`). Delete `pvc/claude-<session>` once nothing on it is needed.
 4. Remove the token: `make claude-session-pat SESSION=<session> DELETE=1` in the platform repository, and revoke it on GitHub.

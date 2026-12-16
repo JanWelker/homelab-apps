@@ -1599,7 +1599,7 @@ else — see
 <tr>
 <td><code>kv/claude-&lt;session&gt;/argocd</code></td>
 <td><code>token</code></td>
-<td>The Argo CD <code>claude</code> account's API token, from <code>argocd account generate-token --account claude</code>. Only when <code>argocd.enabled</code></td>
+<td>A separate <a href="https://homelab.wlkr.ch/platform/argocd/#agent-account">Argo CD agent token</a> per session. Only when <code>argocd.enabled</code></td>
 </tr>
 </tbody>
 </table>
@@ -1660,29 +1660,28 @@ identity outside the session to propose changes; the owner merges them.</p>
 <li>Put the token into <code>kv/claude-&lt;session&gt;/github</code> (see above).</li>
 </ol>
 <h3 id="adding-a-session">Adding a session<a class="headerlink" href="#adding-a-session" title="Permanent link">&para;</a></h3>
-<p>The <code>claude-session</code> skill walks through these steps.</p>
 <ol>
 <li>In the platform repository, add <code>claude-&lt;session&gt;</code> as a Namespace in
    <code>pod-security.yaml</code> and to the <code>openbao-apps</code> list in
    <code>cluster-secret-store.yaml</code>; after the merge run <code>make bao-policies</code>.</li>
 <li>Create the token and write it to OpenBao (<code>make claude-session-pat</code>), so the
    <code>ExternalSecret</code> resolves on the first sync.</li>
-<li>Copy <code>claude-homelab/</code> to <code>claude-&lt;session&gt;/</code> without
-   <code>serviceaccounts.yaml</code>, and replace the old name in <code>secrets.yaml</code> and
+<li>Copy <code>claude-homelab/</code> to <code>claude-&lt;session&gt;/</code> without the legacy
+   <code>pvc.yaml</code> or <code>serviceaccounts.yaml</code>. Update the name in <code>secrets.yaml</code> and
    <code>networkpolicy.yaml</code>.</li>
 <li>In <code>application.yaml</code>, change <code>metadata.name</code>, <code>session</code>, <code>modules.repos.list</code>, the
    access toggles, <code>extraEgress</code>, <code>persistence.existingClaim</code> (drop it for a
    new session), the <code>remoteKey</code> paths, the directory source's <code>path</code> and
    <code>destination.namespace</code>, keep <code>modules.skills.repo</code>, and put the session's own key
    into <code>ssh.authorizedKeys</code> (see <a href="#ssh-keys">SSH keys</a>).</li>
-<li>Add the session to <a href="#sessions">Sessions</a> and merge. It answers at
+<li>Update <code>SESSIONS</code> in <code>tests/test_conventions.py</code> and <a href="#sessions">Sessions</a>. Merge. It answers at
    <code>&lt;session&gt;.ssh.wlkr.ch</code> once the Application is Healthy; then do the
    <a href="#first-login">first login</a>.</li>
 </ol>
 <h3 id="removing-a-session">Removing a session<a class="headerlink" href="#removing-a-session" title="Permanent link">&para;</a></h3>
 <ol>
-<li>Delete <code>claude-&lt;session&gt;/</code> and its row in <a href="#sessions">Sessions</a>, and
-   merge.</li>
+<li>Remove <code>claude-&lt;session&gt;/</code>, its <code>SESSIONS</code> entry in <code>tests/test_conventions.py</code>
+   and its <a href="#sessions">Sessions</a> row, then merge.</li>
 <li>The ApplicationSet preserves resources, so delete them by hand:
    <code>kubectl -n claude-&lt;session&gt; delete all,configmap,externalsecret,certificate,secret,tlsroute,ciliumnetworkpolicy,serviceaccount --all</code>; <code>pvc</code> is left out.</li>
 <li>The volume is kept on purpose (<code>helm.sh/resource-policy: keep</code>). Delete
