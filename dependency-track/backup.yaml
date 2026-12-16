@@ -25,7 +25,7 @@ spec:
   retentionPolicy: 14d
   configuration:
     destinationPath: s3://offsite/dependency-track.db/
-    endpointURL: https://s3.infra.k8s.wlkr.ch
+    endpointURL: https://rgw-backup.infra.k8s.wlkr.ch
     s3Credentials:
       accessKeyId: {name: rook-ceph-object-user-object-store-dependency-track.db, key: AccessKey}
       secretAccessKey: {name: rook-ceph-object-user-object-store-dependency-track.db, key: SecretKey}
