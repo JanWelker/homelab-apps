@@ -1487,9 +1487,8 @@ account outside the cluster, such as a model API key, is typed in with
 <code>bao kv put</code> replaces a path wholesale and would take the generated keys with
 it. Database passwords are neither, because CloudNativePG generates them
 (rule 3).</p>
-<p>OIDC client credentials go in the application's own <code>kv/&lt;app&gt;/config</code>, never
-under <code>kv/authentik/config</code>, where that wholesale replace would make adding an
-application an Authentik outage.</p>
+<p>Share only OIDC fields at <code>kv/&lt;app&gt;/oidc</code>. A <code>PushSecret</code> copying an existing
+ID follows its source <code>ExternalSecret</code> at wave <code>0</code>.</p>
 <p>Exception: the <code>claude-*</code> sessions' <code>ExternalSecret</code>s come from the chart and
 read <code>kv/claude-&lt;session&gt;/github</code>, the prefix of their own namespace; see
 <a href="../claude-agents/#secrets">Claude agents → Secrets</a>.</p>

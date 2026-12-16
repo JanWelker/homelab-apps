@@ -1296,7 +1296,7 @@ whether a policy holds across the portfolio.</p>
 </tr>
 <tr>
 <td>Secrets</td>
-<td><code>kv/dependency-track/config</code> and <code>kv/dependency-track/sbom-upload</code> in OpenBao</td>
+<td><a href="#secrets">OpenBao paths</a></td>
 </tr>
 <tr>
 <td>Files</td>
@@ -1557,7 +1557,7 @@ What the workload side has to match:</p>
 </tr>
 <tr>
 <td><code>client_id</code> from <code>!Env</code></td>
-<td>Authentik reads it from its own <code>ExternalSecret</code> on <code>kv/dependency-track/config</code>, the same value both Deployments read</td>
+<td>Authentik reads only the public ID from <code>kv/dependency-track/oidc</code></td>
 </tr>
 <tr>
 <td>A <code>dependency-track-admins</code> group</td>
@@ -1571,11 +1571,11 @@ with the configured one character for character, and Authentik's carries
 the slash. Use <code>auth.k8s.wlkr.ch</code>, Authentik's only hostname; see
 <a href="https://homelab.wlkr.ch/platform/authentik/#one-hostname">One hostname</a>.</p>
 <h3 id="secrets">Secrets<a class="headerlink" href="#secrets" title="Permanent link">&para;</a></h3>
-<p>Two paths. <code>kv/dependency-track/config</code> is written once by the <code>PushSecret</code>
-in <code>secrets.yaml</code> and never overwritten — see <a href="https://homelab.wlkr.ch/platform/openbao/#generated-secrets">Generated secrets</a>; its template turns 32
-generated characters into the base64 the chart wants for <code>kek</code>.
-<code>kv/dependency-track/sbom-upload</code> is written by <code>make bao-secrets</code> in the
-platform repository.</p>
+<p>The <a href="https://homelab.wlkr.ch/platform/openbao/#generated-secrets">generator</a>
+writes <code>config</code> once, base64-encoding <code>kek</code>. After ESO materialises it,
+<code>dependency-track-oidc</code> publishes only the existing client ID to <code>oidc</code>.
+Wait for that <code>PushSecret</code> to sync before switching Authentik.
+<code>make bao-secrets</code> writes <code>sbom-upload</code>.</p>
 <table>
 <thead>
 <tr>
@@ -1593,7 +1593,12 @@ platform repository.</p>
 <tr>
 <td><code>kv/dependency-track/config</code></td>
 <td><code>oidc-client-id</code></td>
-<td>The API server, the frontend <strong>and</strong> Authentik, through two <code>ExternalSecret</code>s</td>
+<td>API server and frontend</td>
+</tr>
+<tr>
+<td><code>kv/dependency-track/oidc</code></td>
+<td><code>oidc-client-id</code></td>
+<td>Authentik</td>
 </tr>
 <tr>
 <td><code>kv/dependency-track/sbom-upload</code></td>

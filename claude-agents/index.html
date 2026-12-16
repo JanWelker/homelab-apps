@@ -1420,8 +1420,8 @@ platform's.</p>
 <td>The platform binds both to the read ClusterRole cluster-wide and the write role nowhere (<a href="https://homelab.wlkr.ch/platform/security-policies/#agent-rbac">Agent RBAC</a>). A pod gets a token only by setting <code>rbac.access</code>, which keeps the choice visible in the session's own file</td>
 </tr>
 <tr>
-<td><code>rbac.access</code>, per session, with <code>rbac.serviceAccountName: claude-reader</code> and <code>rbac.create: false</code></td>
-<td>Only the cluster session has a token, and a read-only one: it investigates and opens pull requests; the cluster changes through Git and ArgoCD, not through the agent. Any other session sets no access</td>
+<td><code>rbac.access</code></td>
+<td>The cluster session investigates as <code>claude-reader</code>. Keep contributions and deployment authority outside the diagnostic session</td>
 </tr>
 <tr>
 <td><code>modules.argocd.enabled</code>, per session</td>
@@ -1433,7 +1433,7 @@ platform's.</p>
 </tr>
 <tr>
 <td><code>modules.skills.repo: JanWelker/claude-skills</code></td>
-<td>The private repository behind the laptop's <code>~/.claude/skills</code>, cloned into the same place and pulled at every session start, so a session runs the same skills and can push changes to them</td>
+<td>Read-only checkout of the laptop's shared skills, refreshed at startup</td>
 </tr>
 <tr>
 <td><code>modules.rex.enabled: true</code> on <code>claude-homelab</code></td>
@@ -1486,9 +1486,9 @@ platform's.</p>
 <tbody>
 <tr>
 <td><a href="https://github.com/JanWelker/homelab-apps/tree/main/claude-homelab"><code>homelab</code></a></td>
-<td><code>homelab</code>, <code>homelab-apps</code>, <code>agent-mooring</code>, <code>flowscape</code>, <code>knead-time</code>, <code>fest.wollbi.ch</code>, <code>advent.wollbi.ch</code>, <code>renovate-config</code></td>
-<td>read, Argo CD, Prometheus, Loki, Hubble, OpenBao; the Internet but not the LAN</td>
-<td>Everything that runs on or ships to the cluster, so one agent sees both halves of a rollout</td>
+<td>See <code>modules.repos.list</code></td>
+<td>read, Argo CD, Prometheus, Loki, Hubble, OpenBao</td>
+<td>Diagnose both sides of a rollout</td>
 </tr>
 </tbody>
 </table>
@@ -1525,8 +1525,8 @@ the chart from its values (<code>extraEgress</code> adds to them).</p>
 <td>A session reaches nothing else unless its own policy says so. Those names (the Claude API, GitHub when <code>repos</code> or <code>skills.repo</code> is set, the Argo CD server) are the agent's reach, so adding one is reviewed like a firewall change</td>
 </tr>
 <tr>
-<td><code>homelab-session</code>: every public address, minus the private, carrier-grade and link-local ranges and the router's public address</td>
-<td>The cluster session installs tools, reads docs and fetches whatever a diagnosis needs; a name list would be a firewall change per lookup. Cutting the private ranges keeps the LAN, the nodes' LAN side and the Gateway addresses out; the public address is the <code>external-dns</code> target of <code>apps-gateway</code>, which hairpin NAT would otherwise hand back to the Gateway and every route on it</td>
+<td>Public destinations</td>
+<td>Only chart-approved names; run general downloads and builds outside the diagnostic session</td>
 </tr>
 <tr>
 <td><code>homelab-session</code>: Prometheus, Loki, Hubble Relay, the Argo CD server and OpenBao</td>
@@ -1629,18 +1629,13 @@ session's repositories and the shared skills only:</p>
 <tbody>
 <tr>
 <td>Contents</td>
-<td>Read and write</td>
-<td>Clone and push branches</td>
+<td>Read</td>
+<td>Clone and fetch</td>
 </tr>
 <tr>
 <td>Pull requests</td>
-<td>Read and write</td>
-<td>Open and update pull requests</td>
-</tr>
-<tr>
-<td>Workflows</td>
-<td>Read and write</td>
-<td>A push that touches <code>.github/workflows/</code> is rejected without it</td>
+<td>Read</td>
+<td>Inspect changes</td>
 </tr>
 <tr>
 <td>Actions, Checks, Commit statuses</td>
@@ -1654,8 +1649,8 @@ session's repositories and the shared skills only:</p>
 </tr>
 </tbody>
 </table>
-<p>The same permissions cover <code>claude-skills</code>: the session pushes skill
-changes there like in its own repositories.</p>
+<p>Leave workflow and write permissions off. Use a separate contributor
+identity outside the session to propose changes; the owner merges them.</p>
 </li>
 <li>
 <p>Set an expiry and put the date in a calendar: the session reports an
@@ -1736,12 +1731,10 @@ path works: DNS, certificate, Gateway, policy and <code>sshd</code>.</p>
   selects: its Service has no endpoints and its egress drops. Delete
   <code>statefulset/mooring-&lt;session&gt;</code> and let Argo CD recreate it; the PVC is a
   separate chart resource and stays.</li>
-<li><strong>The merge gate is advisory.</strong> The session tokens are the owner's own
-  fine-grained tokens and the rulesets require no approval, so a session can
-  merge its own pull request. Claude Code's managed deny rules (and
-  OpenAPPA, where a session turns it on) stop an accidental merge, not a
-  deliberate one: they match the command line, and the token works without
-  <code>gh</code>. The gate is real only once the agents have their own GitHub identity.</li>
+<li><strong>GitHub permissions live outside Git.</strong> Replace any write token with the
+  read-only token above, wait for ESO, restart existing shells and revoke the
+  old token. Verify clone and PR inspection work and the session has no write
+  access. Command filters cannot enforce that boundary.</li>
 <li><strong>Remote Control needs a full subscription login.</strong> <code>claude auth login</code>
   works; a <code>setup-token</code> or an API key does not, and the session then shows
   up nowhere in the apps.</li>
