@@ -18,7 +18,7 @@ import pathlib
 import pytest
 import yaml
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
+ROOT = pathlib.Path(os.environ.get("APP_ROOT", pathlib.Path(__file__).resolve().parent.parent))
 CONVENTIONS = "https://homelab-apps.wlkr.ch/conventions/"
 DOCS = "https://homelab.wlkr.ch"
 RENDERED = pathlib.Path(os.environ.get("RENDERED_DIR", ROOT / "output" / "rendered"))

@@ -27,6 +27,13 @@ jobs:
           path: apps
           persist-credentials: false
 
+      - name: Checkout base
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha || 'main' }}
+          path: base
+          persist-credentials: false
+
       - name: Checkout the platform
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -89,17 +96,20 @@ jobs:
         id: render
         working-directory: apps
         run: |
-          uv run --locked python scripts/render-charts.py --out "$RUNNER_TEMP/rendered"
+          uv run --project "$GITHUB_WORKSPACE/base" --locked python -I \
+            "$GITHUB_WORKSPACE/base/scripts/render-charts.py" --out "$RUNNER_TEMP/rendered"
           cp -R "$RUNNER_TEMP/rendered" "$RUNNER_TEMP/dry-run"
-          uv run --locked python scripts/platform-prerequisites.py \
+          uv run --project "$GITHUB_WORKSPACE/base" --locked python -I \
+            "$GITHUB_WORKSPACE/base/scripts/platform-prerequisites.py" \
             "$RUNNER_TEMP/platform" "$RUNNER_TEMP/dry-run"
 
       - name: Conventions
-        working-directory: apps
-        run: uv run --locked pytest -q tests/test_conventions.py
+        run: >-
+          uv run --project base --locked pytest -q base/tests/test_conventions.py
         env:
           RENDERED_DIR: ${{ runner.temp }}/rendered
           PLATFORM_RENDERED_DIR: ${{ runner.temp }}/platform
+          APP_ROOT: ${{ github.workspace }}/apps
 
       # Both report, whichever fails first.
       - name: Dry run
