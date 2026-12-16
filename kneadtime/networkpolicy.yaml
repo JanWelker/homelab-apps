@@ -11,8 +11,7 @@ spec:
   description: >-
     Default-deny ingress. The Gateway reaches the API directly (browsers
     call it, nobody logs in); Prometheus scrapes the app and the database;
-    the CloudNativePG operator, the namespace itself and the node's health
-    probes.
+    the CloudNativePG operator and the node's health probes.
   endpointSelector: {}
   ingress:
     - fromEndpoints:
@@ -79,6 +78,13 @@ spec:
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: kneadtime
+  ingressDeny:
+    - fromEndpoints:
+        - {}
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
   egress:
     - toFQDNs:
         - matchName: web.push.apple.com
