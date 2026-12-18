@@ -60,6 +60,17 @@ spec:
                 memory: 2Gi
               limits:
                 memory: 4Gi
+          # Pods started on connect and stopped when idle; see docs/claude-agents.md#workers
+          workers:
+            names:
+              - magni
+              - modi
+            persistence:
+              storageClass: rook-ceph-block
+            ssh:
+              publicKey: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILkIAIo+P7aI2lkublkyMw0WIcK30A7Px5VcRkaf5zzL mooring-homelab-workers
+              secret:
+                remoteKey: claude-homelab/workers
           modules:
             claude-code:
               enabled: true
