@@ -89,8 +89,9 @@ Ship a `PodMonitor` instead of the deprecated `monitoring.enablePodMonitor`.
 Every `Cluster` gets a `backup.yaml` beside it, the
 [stanza from the platform](https://homelab.wlkr.ch/platform/cloudnative-pg/#backing-up-a-database)
 with the `Cluster`'s name and namespace filled in, and the `plugins` entry
-in the `Cluster`. Its S3 user writes only its own prefix of the bucket the
-[off-cluster copy](https://homelab.wlkr.ch/operations/backups/#off-cluster-copy)
+in the `Cluster`. The [internal S3 listener](https://homelab.wlkr.ch/operations/backups/#internal-s3-cutover)
+must be ready before switching archives. Each S3 user writes only its prefix
+of the bucket the [off-cluster copy](https://homelab.wlkr.ch/operations/backups/#off-cluster-copy)
 pulls, and is named `<namespace>.<purpose>` or the platform refuses it. So
 is a `Cluster` without the `plugins` entry, unless it carries
 `homelab.wlkr.ch/backup-exempt` with the reason. Velero's nightly snapshot
