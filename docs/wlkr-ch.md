@@ -47,8 +47,7 @@ The shape is
 
 Edit `index.html` or `style.css` in
 [`wlkr-ch/site.yaml`](https://github.com/JanWelker/homelab-apps/blob/main/wlkr-ch/site.yaml)
-and merge. A new repository is one `<article class="repo">` in its track;
-`class="repo live"` fills the node and is for entries with something to open.
+and merge. A new repository is one `<article class="repo">` in its track.
 
 Regenerating the font after `make fonts` moved the vendored file:
 

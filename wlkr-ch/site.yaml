@@ -35,7 +35,7 @@ data:
     <section class="track">
     <h2>Platform</h2>
     <p class="note">The cluster and what keeps it current.</p>
-    <article class="repo live">
+    <article class="repo">
     <h3>homelab</h3>
     <p>Bare-metal Kubernetes on Flatcar Container Linux. Ansible and PXE boot the nodes; Argo CD owns the rest.</p>
     <div class="links">
@@ -43,7 +43,7 @@ data:
     <a class="source" href="https://github.com/JanWelker/homelab">Source on GitHub</a>
     </div>
     </article>
-    <article class="repo live">
+    <article class="repo">
     <h3>homelab-apps</h3>
     <p>The applications that run on the cluster, one directory per workload.</p>
     <div class="links">
@@ -69,7 +69,7 @@ data:
     <section class="track">
     <h2>Web apps</h2>
     <p class="note">Things with a URL you can open.</p>
-    <article class="repo live">
+    <article class="repo">
     <h3>knead-time</h3>
     <p>Pizza dough calculator. Pick when you want to bake and every step schedules backwards from there.</p>
     <div class="links">
@@ -77,7 +77,7 @@ data:
     <a class="source" href="https://github.com/JanWelker/knead-time">Source on GitHub</a>
     </div>
     </article>
-    <article class="repo live">
+    <article class="repo">
     <h3>flowscape</h3>
     <p>A live 3D map of Kubernetes network traffic, fed by Cilium Hubble. The link is a demo with a synthetic cluster.</p>
     <div class="links">
@@ -85,7 +85,7 @@ data:
     <a class="source" href="https://github.com/JanWelker/flowscape">Source on GitHub</a>
     </div>
     </article>
-    <article class="repo live">
+    <article class="repo">
     <h3>fest.wollbi.ch</h3>
     <p>Our street’s summer party invitation, and the archive of every invitation since 1987.</p>
     <div class="links">
@@ -93,7 +93,7 @@ data:
     <a class="source" href="https://github.com/JanWelker/fest.wollbi.ch">Source on GitHub</a>
     </div>
     </article>
-    <article class="repo live">
+    <article class="repo">
     <h3>advent.wollbi.ch</h3>
     <p>The invitation to our street’s advent windows: the flyer, the dates and the calendar file.</p>
     <div class="links">
@@ -154,7 +154,6 @@ data:
       --ground: #fff;
       --ink: #132e43;
       --sea: #016f67;
-      --mint: #77e1c6;
       --line: #b1c8cd;
       --node: #132e43;
       --hollow: #fff;
@@ -169,7 +168,7 @@ data:
         --hollow: #102b40;
       }
     }
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
     body {
       margin: 0;
       background: var(--ground);
@@ -208,7 +207,6 @@ data:
       content: ""; position: absolute; left: -36px; top: 32px; width: 12px; height: 12px;
       border-radius: 50%; border: 2px solid var(--sea); background: var(--hollow);
     }
-    .repo.live::before { background: var(--mint); }
     h3 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; overflow-wrap: anywhere; }
     .repo p { margin: 6px 0 0; font-size: 15px; line-height: 1.5; }
     .links { display: flex; flex-wrap: wrap; gap: 0 18px; font-size: 14px; font-weight: 600; }
