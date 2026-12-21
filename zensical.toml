@@ -33,6 +33,7 @@ nav = [
   { "Vaultwarden" = "vaultwarden.md" },
   { "Wollbi Adventsfenster" = "advent-wollbi.md" },
   { "Wollbi-Fescht" = "fest-wollbi.md" },
+  { "wlkr.ch" = "wlkr-ch.md" },
 ]
 
 # Umami, first-party on the cluster. The provider name selects
@@ -128,6 +129,7 @@ platform underneath is documented at https://homelab.wlkr.ch/."""
   "shot-bridge.md",
   "umami.md",
   "vaultwarden.md",
+  "wlkr-ch.md",
 ]
 
 [project.validation]
