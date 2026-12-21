@@ -1187,7 +1187,7 @@ nginx's own unprivileged image, per
 </tr>
 <tr>
 <td><code>Content-Security-Policy</code> in <code>default.conf</code></td>
-<td><code>default-src 'none'</code> plus the page's own styles, font and icon: the page has no script, and the header keeps it that way</td>
+<td><code>default-src 'none'</code> plus the page's own styles, font and icon, and <a href="../umami/#usage">Umami</a>'s tracker and its send endpoint: no other script can run</td>
 </tr>
 <tr>
 <td><code>readOnlyRootFilesystem</code> with an <code>emptyDir</code> on <code>/tmp</code></td>
@@ -1246,7 +1246,8 @@ and merge. A new repository is one <code>&lt;article class="repo"&gt;</code> in 
 <h2 id="pitfalls">Pitfalls<a class="headerlink" href="#pitfalls" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>A change to <code>default.conf</code> needs a rollout.</strong> nginx reads its
-  configuration at start; only the site files are picked up in place.</li>
+  configuration at start; only the site files are picked up in place. Bump
+  the <code>wlkr.ch/nginx-config</code> annotation in <code>deployment.yaml</code> with it.</li>
 <li><strong>A character outside the subset falls back to the system font.</strong> The font
   carries Latin-1 and common punctuation only.</li>
 </ul>

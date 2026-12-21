@@ -1552,7 +1552,7 @@ The pod is `Running`, the `Cluster` is healthy, the `PushSecret` and the `Extern
 | The site is a ConfigMap, not an image | Four small files change a few times a year; an image would need a repository, a build and a provenance entry to carry them |
 | `wlkr-ch-site` is mounted as a directory | The kubelet swaps the files in place, so an edit is live about a minute after the sync without a rollout |
 | The font is `binaryData` | A Latin subset of the `InterVariable.woff2` this repository vendors for its docs, so the page loads nothing from a third party; the command is under [Usage](<#usage>) |
-| `Content-Security-Policy` in `default.conf` | `default-src 'none'` plus the page's own styles, font and icon: the page has no script, and the header keeps it that way |
+| `Content-Security-Policy` in `default.conf` | `default-src 'none'` plus the page's own styles, font and icon, and [Umami](<https://homelab-apps.wlkr.ch/umami/index.md#usage>)'s tracker and its send endpoint: no other script can run |
 | `readOnlyRootFilesystem` with an `emptyDir` on `/tmp` | The unprivileged image keeps its pid file and temp paths there and writes nowhere else |
 | Two replicas, spread over nodes | The page stays up through a node drain; it costs a few megabytes |
 | `sectionName: https-apex` | The apex has a listener and certificate of its own, see [Gateway API](<https://homelab.wlkr.ch/platform/gateway-api/#configuration>); its DNS record is hand-made |
@@ -1590,5 +1590,5 @@ curl -sI https://wlkr.ch/ | head -1
 
 ## Pitfalls
 
-- **A change to `default.conf` needs a rollout.** nginx reads its configuration at start; only the site files are picked up in place.
+- **A change to `default.conf` needs a rollout.** nginx reads its configuration at start; only the site files are picked up in place. Bump the `wlkr.ch/nginx-config` annotation in `deployment.yaml` with it.
 - **A character outside the subset falls back to the system font.** The font carries Latin-1 and common punctuation only.
