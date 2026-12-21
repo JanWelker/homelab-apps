@@ -15,6 +15,9 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: wlkr-ch
+      annotations:
+        # Bump with default.conf; see docs/wlkr-ch.md#pitfalls
+        wlkr.ch/nginx-config: "2"
     spec:
       automountServiceAccountToken: false
       securityContext:
