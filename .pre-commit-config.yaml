@@ -1,6 +1,6 @@
 repos:
   # Local hooks run through uv so they use the versions in uv.lock: the same
-  # tool, at the same version, as the commands in CLAUDE.md and the CI
+  # tool, at the same version, as the commands in README.md and the CI
   # workflows.
   - repo: local
     hooks:
@@ -37,7 +37,7 @@ repos:
       - id: gitleaks
 
   - repo: https://github.com/DavidAnson/markdownlint-cli2
-    rev: v0.24.2
+    rev: v0.25.0
     hooks:
       - id: markdownlint-cli2
         files: \.md$

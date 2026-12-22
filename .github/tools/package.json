@@ -1,8 +1,17 @@
 {
   "name": "homelab-apps-ci-tools",
   "private": true,
-  "description": "CI linters installed from package-lock.json by npm ci; see the Lint Markdown workflow",
+  "description": "Locked CI tools for Markdown lint and Renovate validation",
   "devDependencies": {
-    "markdownlint-cli2": "0.24.2"
+    "markdownlint-cli2": "0.25.0",
+    "renovate": "45.43.1"
+  },
+  "overrides": {
+    "@yarnpkg/core": {
+      "tar": "^8.0.2"
+    },
+    "micromark-extension-math": {
+      "katex": "^0.19.0"
+    }
   }
 }

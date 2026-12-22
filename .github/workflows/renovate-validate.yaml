@@ -10,6 +10,7 @@ permissions:
       - "main"
     paths:
       - "renovate.json"
+      - ".github/tools/**"
       - ".github/workflows/renovate-validate.yaml"
   pull_request:
   workflow_dispatch:
@@ -17,12 +18,12 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    container: node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+      - name: Install locked validator
+        run: npm ci --ignore-scripts --prefix .github/tools
       - name: Validate Renovate Config
-        env:
-          # renovate: datasource=npm depName=renovate
-          RENOVATE_VERSION: 44.264.1
-        run: npx --yes --package "renovate@${RENOVATE_VERSION}" renovate-config-validator
+        run: .github/tools/node_modules/.bin/renovate-config-validator --no-global renovate.json

@@ -22,14 +22,25 @@ jobs:
           path: head
           persist-credentials: false
 
-      - name: Checkout main
+      - name: Checkout base
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: main
+          ref: ${{ github.event.pull_request.base.sha || 'main' }}
           path: base
           persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+
+      - name: Install Cosign for signed release images
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          # renovate: datasource=github-releases depName=sigstore/cosign
+          cosign-release: v3.1.7
 
       - name: Verify changed images
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 head/scripts/image-provenance.py base head
+        run: uv run --project base --locked python -I base/scripts/image-provenance.py base head

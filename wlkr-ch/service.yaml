@@ -1,0 +1,16 @@
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: wlkr-ch
+  namespace: wlkr-ch
+  labels:
+    app.kubernetes.io/name: wlkr-ch
+spec:
+  selector:
+    app.kubernetes.io/name: wlkr-ch
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      protocol: TCP

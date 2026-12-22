@@ -98,6 +98,7 @@ spec:
         - matchName: epss.empiricalsecurity.com
         - matchName: www.cisa.gov
         - matchName: api.vulncheck.com
+        - matchName: serve.vulncheck.com
         - matchName: raw.githubusercontent.com
         - matchName: proxy.golang.org
         - matchName: registry.npmjs.org

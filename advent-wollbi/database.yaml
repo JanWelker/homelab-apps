@@ -27,7 +27,7 @@ spec:
           cnpg.io/cluster: advent-wollbi-db
           cnpg.io/podRole: instance
 
-  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-minimal-trixie@sha256:e0e62f175db53e4aa6b019b83c3999bb3db6ff04feb9325b7e311b59873c0c23
+  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-minimal-trixie@sha256:fadec19fa20bff42f0bdeeb340b990b1f82fcd15510b8dcc942f9f362a893206
 
   storage:
     size: 2Gi

@@ -29,7 +29,7 @@ whether a policy holds across the portfolio.
 | Authentication | Authentik OIDC, code flow with PKCE; `admin` suspended, kept as break-glass |
 | Storage | A PVC for uploaded BOM files and the mirrored feeds |
 | Database | CloudNativePG `Cluster` `dependency-track-db` |
-| Secrets | `kv/dependency-track/config` and `kv/dependency-track/sbom-upload` in OpenBao |
+| Secrets | [OpenBao paths](#secrets) |
 | Files | [`dependency-track/`](https://github.com/JanWelker/homelab-apps/tree/main/dependency-track) |
 
 ## Configuration
@@ -61,7 +61,7 @@ shape is [Conventions → Ship a `CiliumNetworkPolicy`](conventions.md#5-ship-a-
 | Ingress from Prometheus on 9000 and 9187, `GET /metrics` only | The API server's management port and the database's exporter |
 | Ingress from `cnpg-system` on 8000 | The operator polls the instance manager there; without the rule the `Cluster` never goes Healthy. See [Sync stuck on the database](conventions.md#sync-stuck-on-the-database) |
 | Egress from the API server to Authentik | Discovery, the signing keys and the userinfo endpoint, on the public name, because the `iss` claim is that name |
-| Egress from the API server to the feeds' names | The feeds the internal analyzer mirrors: NVD, OSV, GitHub Advisories, EPSS, and the CISA, ENISA (on GitHub) and VulnCheck known-exploited lists. GitHub and VulnCheck need a token entered in the UI |
+| Egress from the API server to the feeds' names | The feeds the internal analyzer mirrors: NVD, OSV, GitHub Advisories, EPSS, and the CISA, ENISA (on GitHub) and VulnCheck known-exploited lists. GitHub and VulnCheck need a UI token; VulnCheck serves the archive from `serve.vulncheck.com` |
 | Egress from the API server to the package registries' names | The registries Dependency-Track asks for the latest version of a component, for the ecosystems the images here contain. The other default repositories are disabled at [first login](#first-login) rather than allowed |
 | Egress from the upload job to `kube-apiserver` | It lists the `SbomReport` objects; the API it posts to is in the namespace |
 | Egress from the database's pods to `kube-apiserver` | The instance manager reports its status there, and its liveness check fails otherwise; the operator's join and initdb Jobs read the `Cluster` before they start, see [Sync stuck on the database](conventions.md#sync-stuck-on-the-database) |
@@ -128,7 +128,7 @@ What the workload side has to match:
 | --- | --- |
 | `client_type: public`, no `client_secret` | The frontend is a browser application and authenticates with authorization code plus PKCE; there is nowhere to keep a secret and the API server only validates the resulting ID token |
 | `redirect_uris` ends in `/static/oidc-callback.html` | The page the frontend ships for the return leg |
-| `client_id` from `!Env` | Authentik reads it from its own `ExternalSecret` on `kv/dependency-track/config`, the same value both Deployments read |
+| `client_id` from `!Env` | Authentik reads only the public ID from `kv/dependency-track/oidc` |
 | A `dependency-track-admins` group | Mapped to the `Administrators` team, so the `groups` claim is what grants admin, in the shape [ArgoCD and Grafana](https://homelab.wlkr.ch/platform/authentik/#groups-and-roles) already use. The blueprint declares the group because it is the contract; who is in it stays in Authentik and out of Git |
 
 The issuer is `https://auth.k8s.wlkr.ch/application/o/dependency-track/`,
@@ -139,16 +139,17 @@ the slash. Use `auth.k8s.wlkr.ch`, Authentik's only hostname; see
 
 ### Secrets
 
-Two paths. `kv/dependency-track/config` is written once by the `PushSecret`
-in `secrets.yaml` and never overwritten — see [Generated secrets](https://homelab.wlkr.ch/platform/openbao/#generated-secrets); its template turns 32
-generated characters into the base64 the chart wants for `kek`.
-`kv/dependency-track/sbom-upload` is written by `make bao-secrets` in the
-platform repository.
+The [generator](https://homelab.wlkr.ch/platform/openbao/#generated-secrets)
+writes `config` once, base64-encoding `kek`. After ESO materialises it,
+`dependency-track-oidc` publishes only the existing client ID to `oidc`.
+Wait for that `PushSecret` to sync before switching Authentik.
+`make bao-secrets` writes `sbom-upload`.
 
 | Path | Key | Read by |
 | --- | --- | --- |
 | `kv/dependency-track/config` | `kek` | The API server, as the key encryption key for the secrets it stores |
-| `kv/dependency-track/config` | `oidc-client-id` | The API server, the frontend **and** Authentik, through two `ExternalSecret`s |
+| `kv/dependency-track/config` | `oidc-client-id` | API server and frontend |
+| `kv/dependency-track/oidc` | `oidc-client-id` | Authentik |
 | `kv/dependency-track/sbom-upload` | `api-key` | The upload job |
 
 The API key is its own path because Dependency-Track issues it, after the
