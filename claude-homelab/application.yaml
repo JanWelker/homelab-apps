@@ -67,6 +67,10 @@ spec:
               - modi
             persistence:
               storageClass: rook-ceph-block
+          # Rex redirects its pinned download to this host.
+          extraEgress:
+            - host: dl.superlogical.com
+              ports: [443]
           modules:
             claude-code:
               enabled: true
