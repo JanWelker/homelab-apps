@@ -96,9 +96,9 @@ The login lives on the volume and survives restarts. Remote Control is on for ev
 
 ### Workers
 
-`ssh magni.ssh.wlkr.ch` (or `modi`) wakes that worker and opens a shell; the first connection waits until the pod is up. The [SSH config](<#ssh-config>) block and the session's key cover the workers too. Each worker has its own home volume, so it needs its own [first login](<#first-login>) and its own clones.
+Add `magni.ssh.wlkr.ch` and `modi.ssh.wlkr.ch` to the homelab key's `Host` line in your workstation's [SSH config](<#ssh-config>). The workers inherit the session's authorized keys. The session pod has no dispatch key.
 
-Connect from your workstation. The workers inherit the session's authorized keys. The session pod has no dispatch key for unattended worker logins.
+`ssh magni.ssh.wlkr.ch` wakes the worker and waits for its shell. Each worker has its own home volume, [first login](<#first-login>) and clones.
 
 A worker stays up while a connection is open or Claude Code is in a turn. A build left running in a shell after the connection closed does not keep it up. A new worker name is added to `workers.names` and to the `workers` list of both admission policies in the platform repository ([Route hostnames](<https://homelab.wlkr.ch/platform/gateway-api/#route-hostnames>)).
 

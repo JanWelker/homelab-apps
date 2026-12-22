@@ -1643,12 +1643,11 @@ every session through the managed settings the chart renders into the
 session's ConfigMap; the session appears in the Claude apps as
 <code>claude-&lt;session&gt;</code>.</p>
 <h3 id="workers">Workers<a class="headerlink" href="#workers" title="Permanent link">&para;</a></h3>
-<p><code>ssh magni.ssh.wlkr.ch</code> (or <code>modi</code>) wakes that worker and opens a shell; the
-first connection waits until the pod is up. The <a href="#ssh-config">SSH config</a> block
-and the session's key cover the workers too. Each worker has its own home
-volume, so it needs its own <a href="#first-login">first login</a> and its own clones.</p>
-<p>Connect from your workstation. The workers inherit the session's authorized
-keys. The session pod has no dispatch key for unattended worker logins.</p>
+<p>Add <code>magni.ssh.wlkr.ch</code> and <code>modi.ssh.wlkr.ch</code> to the homelab key's
+<code>Host</code> line in your workstation's <a href="#ssh-config">SSH config</a>. The workers
+inherit the session's authorized keys. The session pod has no dispatch key.</p>
+<p><code>ssh magni.ssh.wlkr.ch</code> wakes the worker and waits for its shell. Each
+worker has its own home volume, <a href="#first-login">first login</a> and clones.</p>
 <p>A worker stays up while a connection is open or Claude Code is in a turn. A
 build left running in a shell after the connection closed does not keep it
 up. A new worker name is added to <code>workers.names</code> and to the <code>workers</code> list
