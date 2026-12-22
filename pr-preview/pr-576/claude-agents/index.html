@@ -32,7 +32,7 @@
       
       
       <link rel="icon" href="../assets/images/logo.png">
-      <meta name="generator" content="zensical-0.1.5">
+      <meta name="generator" content="zensical-0.1.7">
     
     
       
@@ -43,7 +43,7 @@
       
         
       
-      <link rel="stylesheet" href="../assets/stylesheets/modern/main.5cb9f1ba.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/modern/main.eb881c21.min.css">
       
         
           
@@ -66,7 +66,7 @@
     
       <link rel="stylesheet" href="../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
     
       
   
@@ -418,6 +418,22 @@
         
   
   Wollbi-Fescht
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../wlkr-ch/" class="md-tabs__link">
+        
+  
+  wlkr.ch
 
       </a>
     </li>
@@ -1069,6 +1085,32 @@
   
 
     
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../wlkr-ch/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  wlkr.ch
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
   </ul>
 </nav>
                   </div>
@@ -1442,8 +1484,8 @@ platform's.</p>
 <td>The platform binds both to the read ClusterRole cluster-wide and the write role nowhere (<a href="https://homelab.wlkr.ch/platform/security-policies/#agent-rbac">Agent RBAC</a>). A pod gets a token only by setting <code>rbac.access</code>, which keeps the choice visible in the session's own file</td>
 </tr>
 <tr>
-<td><code>rbac.access</code>, per session, with <code>rbac.serviceAccountName: claude-reader</code> and <code>rbac.create: false</code></td>
-<td>Only the cluster session has a token, and a read-only one: it investigates and opens pull requests; the cluster changes through Git and ArgoCD, not through the agent. Any other session sets no access</td>
+<td><code>rbac.access</code></td>
+<td>The cluster session investigates as <code>claude-reader</code>. Keep contributions and deployment authority outside the diagnostic session</td>
 </tr>
 <tr>
 <td><code>modules.argocd.enabled</code>, per session</td>
@@ -1455,7 +1497,7 @@ platform's.</p>
 </tr>
 <tr>
 <td><code>modules.skills.repo: JanWelker/claude-skills</code></td>
-<td>The private repository behind the laptop's <code>~/.claude/skills</code>, cloned into the same place and pulled at every session start, so a session runs the same skills and can push changes to them</td>
+<td>Read-only checkout of the laptop's shared skills, refreshed at startup</td>
 </tr>
 <tr>
 <td><code>modules.rex.enabled: true</code> on <code>claude-homelab</code></td>
@@ -1512,9 +1554,9 @@ platform's.</p>
 <tbody>
 <tr>
 <td><a href="https://github.com/JanWelker/homelab-apps/tree/main/claude-homelab"><code>homelab</code></a></td>
-<td><code>homelab</code>, <code>homelab-apps</code>, <code>agent-mooring</code>, <code>flowscape</code>, <code>knead-time</code>, <code>fest.wollbi.ch</code>, <code>advent.wollbi.ch</code>, <code>renovate-config</code></td>
-<td>read, Argo CD, Prometheus, Hubble, OpenBao; the Internet but not the LAN</td>
-<td>Everything that runs on or ships to the cluster, so one agent sees both halves of a rollout</td>
+<td>See <code>modules.repos.list</code></td>
+<td>read, Argo CD, Prometheus, Loki, Hubble, OpenBao</td>
+<td>Diagnose both sides of a rollout</td>
 </tr>
 </tbody>
 </table>
@@ -1551,11 +1593,11 @@ the chart from its values (<code>extraEgress</code> adds to them).</p>
 <td>A session reaches nothing else unless its own policy says so. Those names (the Claude API, GitHub when <code>repos</code> or <code>skills.repo</code> is set, the Argo CD server) are the agent's reach, so adding one is reviewed like a firewall change</td>
 </tr>
 <tr>
-<td><code>homelab-session</code>: every public address, minus the private, carrier-grade and link-local ranges and the router's public address</td>
-<td>The cluster session installs tools, reads docs and fetches whatever a diagnosis needs; a name list would be a firewall change per lookup. Cutting the private ranges keeps the LAN, the nodes' LAN side and the Gateway addresses out; the public address is the <code>external-dns</code> target of <code>apps-gateway</code>, which hairpin NAT would otherwise hand back to the Gateway and every route on it</td>
+<td>Public destinations</td>
+<td>Only chart-approved names; run general downloads and builds outside the diagnostic session</td>
 </tr>
 <tr>
-<td><code>homelab-session</code>: Prometheus, Hubble Relay, the Argo CD server and OpenBao</td>
+<td><code>homelab-session</code>: Prometheus, Loki, Hubble Relay, the Argo CD server and OpenBao</td>
 <td>The APIs the session diagnoses with; each service's own policy admits the session in the platform repository. The Argo CD server pod is needed for <code>argo-grpc</code> too, because the Gateway checks the caller's egress against the backend</td>
 </tr>
 </tbody>
@@ -1639,7 +1681,7 @@ else — see
 <tr>
 <td><code>kv/claude-&lt;session&gt;/argocd</code></td>
 <td><code>token</code></td>
-<td>The Argo CD <code>claude</code> account's API token, from <code>argocd account generate-token --account claude</code>. Only when <code>argocd.enabled</code></td>
+<td>A separate <a href="https://homelab.wlkr.ch/platform/argocd/#agent-account">Argo CD agent token</a> per session. Only when <code>argocd.enabled</code></td>
 </tr>
 </tbody>
 </table>
@@ -1669,18 +1711,13 @@ session's repositories and the shared skills only:</p>
 <tbody>
 <tr>
 <td>Contents</td>
-<td>Read and write</td>
-<td>Clone and push branches</td>
+<td>Read</td>
+<td>Clone and fetch</td>
 </tr>
 <tr>
 <td>Pull requests</td>
-<td>Read and write</td>
-<td>Open and update pull requests</td>
-</tr>
-<tr>
-<td>Workflows</td>
-<td>Read and write</td>
-<td>A push that touches <code>.github/workflows/</code> is rejected without it</td>
+<td>Read</td>
+<td>Inspect changes</td>
 </tr>
 <tr>
 <td>Actions, Checks, Commit statuses</td>
@@ -1694,8 +1731,8 @@ session's repositories and the shared skills only:</p>
 </tr>
 </tbody>
 </table>
-<p>The same permissions cover <code>claude-skills</code>: the session pushes skill
-changes there like in its own repositories.</p>
+<p>Leave workflow and write permissions off. Use a separate contributor
+identity outside the session to propose changes; the owner merges them.</p>
 </li>
 <li>
 <p>Set an expiry and put the date in a calendar: the session reports an
@@ -1705,29 +1742,28 @@ changes there like in its own repositories.</p>
 <li>Put the token into <code>kv/claude-&lt;session&gt;/github</code> (see above).</li>
 </ol>
 <h3 id="adding-a-session">Adding a session<a class="headerlink" href="#adding-a-session" title="Permanent link">&para;</a></h3>
-<p>The <code>claude-session</code> skill walks through these steps.</p>
 <ol>
 <li>In the platform repository, add <code>claude-&lt;session&gt;</code> as a Namespace in
    <code>pod-security.yaml</code> and to the <code>openbao-apps</code> list in
    <code>cluster-secret-store.yaml</code>; after the merge run <code>make bao-policies</code>.</li>
 <li>Create the token and write it to OpenBao (<code>make claude-session-pat</code>), so the
    <code>ExternalSecret</code> resolves on the first sync.</li>
-<li>Copy <code>claude-homelab/</code> to <code>claude-&lt;session&gt;/</code> without
-   <code>serviceaccounts.yaml</code>, and replace the old name in <code>secrets.yaml</code> and
+<li>Copy <code>claude-homelab/</code> to <code>claude-&lt;session&gt;/</code> without the legacy
+   <code>pvc.yaml</code> or <code>serviceaccounts.yaml</code>. Update the name in <code>secrets.yaml</code> and
    <code>networkpolicy.yaml</code>.</li>
 <li>In <code>application.yaml</code>, change <code>metadata.name</code>, <code>session</code>, <code>modules.repos.list</code>, the
    access toggles, <code>extraEgress</code>, <code>persistence.existingClaim</code> (drop it for a
    new session), the <code>remoteKey</code> paths, the directory source's <code>path</code> and
    <code>destination.namespace</code>, keep <code>modules.skills.repo</code>, and put the session's own key
    into <code>ssh.authorizedKeys</code> (see <a href="#ssh-keys">SSH keys</a>).</li>
-<li>Add the session to <a href="#sessions">Sessions</a> and merge. It answers at
+<li>Update <code>SESSIONS</code> in <code>tests/test_conventions.py</code> and <a href="#sessions">Sessions</a>. Merge. It answers at
    <code>&lt;session&gt;.ssh.wlkr.ch</code> once the Application is Healthy; then do the
    <a href="#first-login">first login</a>.</li>
 </ol>
 <h3 id="removing-a-session">Removing a session<a class="headerlink" href="#removing-a-session" title="Permanent link">&para;</a></h3>
 <ol>
-<li>Delete <code>claude-&lt;session&gt;/</code> and its row in <a href="#sessions">Sessions</a>, and
-   merge.</li>
+<li>Remove <code>claude-&lt;session&gt;/</code>, its <code>SESSIONS</code> entry in <code>tests/test_conventions.py</code>
+   and its <a href="#sessions">Sessions</a> row, then merge.</li>
 <li>The ApplicationSet preserves resources, so delete them by hand:
    <code>kubectl -n claude-&lt;session&gt; delete all,configmap,externalsecret,certificate,secret,tlsroute,ciliumnetworkpolicy,serviceaccount --all</code>; <code>pvc</code> is left out.</li>
 <li>The volume is kept on purpose (<code>helm.sh/resource-policy: keep</code>). Delete
@@ -1776,12 +1812,10 @@ path works: DNS, certificate, Gateway, policy and <code>sshd</code>.</p>
   selects: its Service has no endpoints and its egress drops. Delete
   <code>statefulset/mooring-&lt;session&gt;</code> and let Argo CD recreate it; the PVC is a
   separate chart resource and stays.</li>
-<li><strong>The merge gate is advisory.</strong> The session tokens are the owner's own
-  fine-grained tokens and the rulesets require no approval, so a session can
-  merge its own pull request. Claude Code's managed deny rules (and
-  OpenAPPA, where a session turns it on) stop an accidental merge, not a
-  deliberate one: they match the command line, and the token works without
-  <code>gh</code>. The gate is real only once the agents have their own GitHub identity.</li>
+<li><strong>GitHub permissions live outside Git.</strong> Replace any write token with the
+  read-only token above, wait for ESO, restart existing shells and revoke the
+  old token. Verify clone and PR inspection work and the session has no write
+  access. Command filters cannot enforce that boundary.</li>
 <li><strong>Remote Control needs a full subscription login.</strong> <code>claude auth login</code>
   works; a <code>setup-token</code> or an API key does not, and the session then shows
   up nowhere in the apps.</li>
@@ -1902,7 +1936,7 @@ path works: DNS, certificate, Gateway, policy and <code>sshd</code>.</p>
       <script id="__config" type="application/json">{"annotate":null,"base":"..","features":["content.action.copy","content.action.edit","content.action.view","content.code.copy","navigation.footer","navigation.indexes","navigation.instant","navigation.instant.prefetch","navigation.instant.progress","navigation.tabs","navigation.tabs.sticky","navigation.top","navigation.tracking","search.highlight","toc.follow"],"redirect":null,"search":"../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="../assets/javascripts/bundle.ef37db6d.min.js"></script>
+      <script src="../assets/javascripts/bundle.40ef154a.min.js"></script>
       
       
     

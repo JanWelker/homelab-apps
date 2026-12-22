@@ -32,7 +32,7 @@
       
       
       <link rel="icon" href="../assets/images/logo.png">
-      <meta name="generator" content="zensical-0.1.5">
+      <meta name="generator" content="zensical-0.1.7">
     
     
       
@@ -43,7 +43,7 @@
       
         
       
-      <link rel="stylesheet" href="../assets/stylesheets/modern/main.5cb9f1ba.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/modern/main.eb881c21.min.css">
       
         
           
@@ -66,7 +66,7 @@
     
       <link rel="stylesheet" href="../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
     
       
   
@@ -418,6 +418,22 @@
         
   
   Wollbi-Fescht
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../wlkr-ch/" class="md-tabs__link">
+        
+  
+  wlkr.ch
 
       </a>
     </li>
@@ -1014,6 +1030,32 @@
   
 
     
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../wlkr-ch/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  wlkr.ch
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
   </ul>
 </nav>
                   </div>
@@ -1296,7 +1338,7 @@ whether a policy holds across the portfolio.</p>
 </tr>
 <tr>
 <td>Secrets</td>
-<td><code>kv/dependency-track/config</code> and <code>kv/dependency-track/sbom-upload</code> in OpenBao</td>
+<td><a href="#secrets">OpenBao paths</a></td>
 </tr>
 <tr>
 <td>Files</td>
@@ -1389,7 +1431,7 @@ shape is <a href="../conventions/#5-ship-a-ciliumnetworkpolicy">Conventions → 
 </tr>
 <tr>
 <td>Egress from the API server to the feeds' names</td>
-<td>The feeds the internal analyzer mirrors: NVD, OSV, GitHub Advisories, EPSS, and the CISA, ENISA (on GitHub) and VulnCheck known-exploited lists. GitHub and VulnCheck need a token entered in the UI</td>
+<td>The feeds the internal analyzer mirrors: NVD, OSV, GitHub Advisories, EPSS, and the CISA, ENISA (on GitHub) and VulnCheck known-exploited lists. GitHub and VulnCheck need a UI token; VulnCheck serves the archive from <code>serve.vulncheck.com</code></td>
 </tr>
 <tr>
 <td>Egress from the API server to the package registries' names</td>
@@ -1557,7 +1599,7 @@ What the workload side has to match:</p>
 </tr>
 <tr>
 <td><code>client_id</code> from <code>!Env</code></td>
-<td>Authentik reads it from its own <code>ExternalSecret</code> on <code>kv/dependency-track/config</code>, the same value both Deployments read</td>
+<td>Authentik reads only the public ID from <code>kv/dependency-track/oidc</code></td>
 </tr>
 <tr>
 <td>A <code>dependency-track-admins</code> group</td>
@@ -1571,11 +1613,11 @@ with the configured one character for character, and Authentik's carries
 the slash. Use <code>auth.k8s.wlkr.ch</code>, Authentik's only hostname; see
 <a href="https://homelab.wlkr.ch/platform/authentik/#one-hostname">One hostname</a>.</p>
 <h3 id="secrets">Secrets<a class="headerlink" href="#secrets" title="Permanent link">&para;</a></h3>
-<p>Two paths. <code>kv/dependency-track/config</code> is written once by the <code>PushSecret</code>
-in <code>secrets.yaml</code> and never overwritten — see <a href="https://homelab.wlkr.ch/platform/openbao/#generated-secrets">Generated secrets</a>; its template turns 32
-generated characters into the base64 the chart wants for <code>kek</code>.
-<code>kv/dependency-track/sbom-upload</code> is written by <code>make bao-secrets</code> in the
-platform repository.</p>
+<p>The <a href="https://homelab.wlkr.ch/platform/openbao/#generated-secrets">generator</a>
+writes <code>config</code> once, base64-encoding <code>kek</code>. After ESO materialises it,
+<code>dependency-track-oidc</code> publishes only the existing client ID to <code>oidc</code>.
+Wait for that <code>PushSecret</code> to sync before switching Authentik.
+<code>make bao-secrets</code> writes <code>sbom-upload</code>.</p>
 <table>
 <thead>
 <tr>
@@ -1593,7 +1635,12 @@ platform repository.</p>
 <tr>
 <td><code>kv/dependency-track/config</code></td>
 <td><code>oidc-client-id</code></td>
-<td>The API server, the frontend <strong>and</strong> Authentik, through two <code>ExternalSecret</code>s</td>
+<td>API server and frontend</td>
+</tr>
+<tr>
+<td><code>kv/dependency-track/oidc</code></td>
+<td><code>oidc-client-id</code></td>
+<td>Authentik</td>
 </tr>
 <tr>
 <td><code>kv/dependency-track/sbom-upload</code></td>
@@ -1880,7 +1927,7 @@ restore of the database is only a restore together with the key.</p>
       <script id="__config" type="application/json">{"annotate":null,"base":"..","features":["content.action.copy","content.action.edit","content.action.view","content.code.copy","navigation.footer","navigation.indexes","navigation.instant","navigation.instant.prefetch","navigation.instant.progress","navigation.tabs","navigation.tabs.sticky","navigation.top","navigation.tracking","search.highlight","toc.follow"],"redirect":null,"search":"../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="../assets/javascripts/bundle.ef37db6d.min.js"></script>
+      <script src="../assets/javascripts/bundle.40ef154a.min.js"></script>
       
       
     

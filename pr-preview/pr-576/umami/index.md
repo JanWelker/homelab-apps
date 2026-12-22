@@ -35,8 +35,8 @@ The rules in `umami/networkpolicy.yaml`, and why each is there. The shape is [Co
 
 | Rule | Why |
 | --- | --- |
-| Ingress from the namespace, from `host` and `remote-node`; egress to the namespace | The rules every policy carries: [What every policy contains](<https://homelab.wlkr.ch/platform/security-policies/#what-every-policy-contains>) |
-| Ingress on 3000 from the Authentik server pods only | The outpost proxies the tracker paths as well as the dashboard, so the Gateway never talks to the pod. No `fromEntities: ingress`, so a request straight from the Gateway cannot skip the login |
+| Namespace peers and host probes | [Shared rules](<https://homelab.wlkr.ch/platform/security-policies/#what-every-policy-contains>) keep database traffic working |
+| Authentik on 3000; deny local pod callers | The outpost proxies tracker and dashboard requests; neither the Gateway nor local pods supply client IPs directly |
 | Ingress from Prometheus on 9187, `GET /metrics` only | The database's metrics. Umami itself exposes none |
 | Ingress from `cnpg-system` on 8000 | The operator polls the instance manager there; without the rule the `Cluster` never goes Healthy and the sync deadlocks. See [Sync stuck on the database](<https://homelab-apps.wlkr.ch/conventions/index.md#sync-stuck-on-the-database>) |
 | Egress to the namespace only | The database. With the three phone-home switches off, nothing else is dialled |

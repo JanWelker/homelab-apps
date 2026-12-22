@@ -13,7 +13,7 @@ Everything beside `application.yaml` is what that Application deploys, which is 
       exclude: "application.yaml"
 ```
 
-Exception: in the `claude-*` sessions only the directory source carries it, because their OCI chart source has no directory to act on; see [Claude agents](<https://homelab-apps.wlkr.ch/claude-agents/index.md#configuration>).
+When an Application combines a directory and a chart, only the directory source carries the exclusion.
 
 ## The rules
 
@@ -88,7 +88,7 @@ Exception: the `homelab` session's policy allows every public address as a `toCI
 Which shape applies is decided by what the application supports:
 
 - **It speaks OIDC.** Configure it against Authentik, hide the local login form, and keep at most one local admin as break-glass. Dependency-Track is the worked example.
-- **It does not.** Point its `HTTPRoute` at `authentik-server` in the `authentik` namespace, so the outpost authenticates in front of it. Home Assistant is the worked example; where the application has its own login this is defence in depth, not single sign-on.
+- **It does not.** Point its `HTTPRoute` at `authentik-server` in the `authentik` namespace. Where the application also has its own login, as [Umami](<https://homelab-apps.wlkr.ch/umami/index.md#configuration>) does, the outpost adds a second check.
 - **It has no browser session.** An API carries its own credential, since an outpost would answer its caller with a login page: [Knead Time](<https://homelab-apps.wlkr.ch/kneadtime/index.md>) has none and CORS admits one origin, the [Shot Timer bridge](<https://homelab-apps.wlkr.ch/shot-bridge/index.md>) checks its own bearer key, and the [Claude agents](<https://homelab-apps.wlkr.ch/claude-agents/index.md>) admit SSH keys on a TLS passthrough.
 
 The OIDC provider's blueprint lives in the platform repository, because a blueprint has full access to Authentik; see [Authentik → Where a blueprint lives](<https://homelab.wlkr.ch/platform/authentik/#where-a-blueprint-lives>). The client credentials are generated here, by the generator and `PushSecret` in the application's `secrets.yaml` (rule 7), and read on Authentik's side by an `ExternalSecret` there, where the outpost's provider list and any `referencegrant.yaml` entry also live, so going behind SSO is deliberately two pull requests.
@@ -103,7 +103,7 @@ Because blueprint discovery is asynchronous, anything that configures itself aga
 
 An `ExternalSecret` reading `kv/<app>/config`, with a comment at the top of the file naming what writes it. It and any `PushSecret` name the `openbao-apps` store, and `secrets.yaml` starts with an `external-secrets-vault` ServiceAccount at sync wave `-2`: the store logs in as it and reaches `kv/<namespace>/` only, so `<app>` is the namespace — see [Kubernetes auth](<https://homelab.wlkr.ch/platform/openbao/#kubernetes-auth>). The store admits only the namespaces listed in the platform's `cluster-secret-store.yaml`, so a new application's `ExternalSecret` and `PushSecret` fail until a platform pull request adds the namespace and `make bao-policies` runs. Random values — session keys, admin passwords, OIDC client pairs — come from a `Password` generator and a `PushSecret` at the end of the same `secrets.yaml`, at sync wave `-2` so they land before the `ExternalSecret` at `-1` — see [Generated secrets](<https://homelab.wlkr.ch/platform/openbao/#generated-secrets>). A value from an account outside the cluster, such as a model API key, is typed in with `make bao-secrets` in the platform repository, into a path of its own: a `bao kv put` replaces a path wholesale and would take the generated keys with it. Database passwords are neither, because CloudNativePG generates them (rule 3).
 
-OIDC client credentials go in the application's own `kv/<app>/config`, never under `kv/authentik/config`, where that wholesale replace would make adding an application an Authentik outage.
+Share only OIDC fields at `kv/<app>/oidc`. A `PushSecret` copying an existing ID follows its source `ExternalSecret` at wave `0`.
 
 Exception: the `claude-*` sessions' `ExternalSecret`s come from the chart and read `kv/claude-<session>/github`, the prefix of their own namespace; see [Claude agents → Secrets](<https://homelab-apps.wlkr.ch/claude-agents/index.md#secrets>).
 

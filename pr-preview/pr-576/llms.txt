@@ -24,3 +24,4 @@ platform underneath is documented at https://homelab.wlkr.ch/.
 - [Shot Timer bridge](<https://homelab-apps.wlkr.ch/shot-bridge/index.md>)
 - [Umami](<https://homelab-apps.wlkr.ch/umami/index.md>)
 - [Vaultwarden](<https://homelab-apps.wlkr.ch/vaultwarden/index.md>)
+- [wlkr.ch](<https://homelab-apps.wlkr.ch/wlkr-ch/index.md>)
