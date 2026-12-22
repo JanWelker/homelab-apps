@@ -38,8 +38,25 @@ AGENT_CHART = (
 )
 SOMUCH_CHART = "the chart renders it with no value to change it; somuch-cloud, as #231 noted"
 SESSIONS = ("homelab",)
+
+
+def session_policy_names(session):
+    """Expect the two extra chart policies only when workers are configured."""
+    name = f"mooring-{session}"
+    yield name
+    app = yaml.safe_load((ROOT / f"claude-{session}/application.yaml").read_text())
+    for source in app["spec"]["sources"]:
+        if source.get("chart") == "agent-mooring":
+            values = source["helm"]["valuesObject"]
+            if values.get("workers", {}).get("names"):
+                yield f"{name}-activator"
+                yield f"{name}-workers"
+
+
 SESSION_POLICIES = {
-    f"claude-{s}: CiliumNetworkPolicy claude-{s}/mooring-{s}": AGENT_CHART for s in SESSIONS
+    f"claude-{s}: CiliumNetworkPolicy claude-{s}/{name}": AGENT_CHART
+    for s in SESSIONS
+    for name in session_policy_names(s)
 }
 SEED_REDIRECT = "the /seed rule only redirects; the page rule sets the headers"
 
