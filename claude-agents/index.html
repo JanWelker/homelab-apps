@@ -1501,7 +1501,7 @@ platform's.</p>
 </tr>
 <tr>
 <td><code>modules.rex.enabled: true</code> on <code>claude-homelab</code></td>
-<td>The Rex apps open <code>main</code> as native tabs over the same SSH config. Rex is proprietary and not redistributed, so the pod downloads the build the image pins from <code>blob.superlogical.com</code> on start; a failed download falls back to tmux</td>
+<td>Rex opens <code>main</code> over SSH. On a cold start the fetch container downloads the pinned build from <code>blob.superlogical.com</code>, which redirects to <code>dl.superlogical.com</code>. Both need HTTPS or the pod stays in Init.</td>
 </tr>
 <tr>
 <td><code>modules.openappa.enabled: false</code> on <code>claude-homelab</code></td>
