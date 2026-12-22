@@ -60,6 +60,13 @@ spec:
                 memory: 2Gi
               limits:
                 memory: 4Gi
+          # Pods started on connect and stopped when idle; see docs/claude-agents.md#workers
+          workers:
+            names:
+              - magni
+              - modi
+            persistence:
+              storageClass: rook-ceph-block
           modules:
             claude-code:
               enabled: true
