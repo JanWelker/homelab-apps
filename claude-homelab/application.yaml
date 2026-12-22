@@ -67,10 +67,6 @@ spec:
               - modi
             persistence:
               storageClass: rook-ceph-block
-            ssh:
-              publicKey: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILkIAIo+P7aI2lkublkyMw0WIcK30A7Px5VcRkaf5zzL mooring-homelab-workers
-              secret:
-                remoteKey: claude-homelab/workers
           modules:
             claude-code:
               enabled: true

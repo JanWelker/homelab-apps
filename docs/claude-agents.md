@@ -45,7 +45,7 @@ platform's.
 | `extraEgress` per session | A session reaches the package registries its own build needs, and no others |
 | `targetRevision` is the chart and image version | From 1.0 the chart version is the image version, and its packaged values pin the image by digest, so a re-pushed tag cannot change a running session. Claude Code is fetched and verified at pod start in the version of `modules.claude-code.version`, by default the one the chart release was tested with |
 | `persistence.existingClaim: claude-homelab`, declared in `pvc.yaml` | The home volume of the 0.x release, which the 1.0 chart no longer renders; `pvc.yaml` keeps it in Git with `Prune=false,Delete=false`. The 1.0 chart names its objects `mooring-<session>`; the claim keeps the old name, so the repositories, the login and the SSH host keys carry over |
-| `workers.names: [magni, modi]` on `claude-homelab`, with `workers.ssh` | Parallel tasks no longer share one pod's memory: each worker is its own pod with the session's tools, tokens and ServiceAccount, started on connect and stopped after 30 minutes without a connection or a running Claude turn. See [Workers](#workers) |
+| `workers.names` on `claude-homelab` | Each [worker](#workers) has a separate pod with the session's tools, tokens and ServiceAccount. |
 | TLS ends in a proxy sidecar from the same image, with a per-session `Certificate` | Cilium's Gateway only passes `TLSRoute` traffic through, it cannot terminate it; sshd itself listens on loopback only |
 | `resources` in each session's values | The request covers a session's measured p95, so busy sessions do not stack on one worker. The limit leaves room for builds and subagents |
 | `ssh.authorizedKeys` holds one key per session, used for nothing else | The listener is on the public Gateway, so a key is a login from the Internet; a leaked key opens its own session only, with every token that session holds. Public keys are not secret; the private ones are guarded like the laptop itself |
@@ -131,10 +131,8 @@ first connection waits until the pod is up. The [SSH config](#ssh-config) block
 and the session's key cover the workers too. Each worker has its own home
 volume, so it needs its own [first login](#first-login) and its own clones.
 
-From inside the `homelab` session, `ssh magni <command>` and
-`rex -S magni run -- <command>` run a command on a worker. The key for that
-is at `kv/claude-homelab/workers`, property `id_ed25519`; its public half is
-`workers.ssh.publicKey`.
+Connect from your workstation. The workers inherit the session's authorized
+keys. The session pod has no dispatch key for unattended worker logins.
 
 A worker stays up while a connection is open or Claude Code is in a turn. A
 build left running in a shell after the connection closed does not keep it
