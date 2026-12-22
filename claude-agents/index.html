@@ -703,6 +703,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#workers" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Workers
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#secrets" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1236,6 +1247,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#workers" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Workers
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#secrets" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1502,6 +1524,10 @@ platform's.</p>
 <td>The home volume of the 0.x release, which the 1.0 chart no longer renders; <code>pvc.yaml</code> keeps it in Git with <code>Prune=false,Delete=false</code>. The 1.0 chart names its objects <code>mooring-&lt;session&gt;</code>; the claim keeps the old name, so the repositories, the login and the SSH host keys carry over</td>
 </tr>
 <tr>
+<td><code>workers.names</code> on <code>claude-homelab</code></td>
+<td>Each <a href="#workers">worker</a> has a separate pod with the session's tools, tokens and ServiceAccount.</td>
+</tr>
+<tr>
 <td>TLS ends in a proxy sidecar from the same image, with a per-session <code>Certificate</code></td>
 <td>Cilium's Gateway only passes <code>TLSRoute</code> traffic through, it cannot terminate it; sshd itself listens on loopback only</td>
 </tr>
@@ -1616,6 +1642,17 @@ else, so one leaked key opens one session:</p>
 every session through the managed settings the chart renders into the
 session's ConfigMap; the session appears in the Claude apps as
 <code>claude-&lt;session&gt;</code>.</p>
+<h3 id="workers">Workers<a class="headerlink" href="#workers" title="Permanent link">&para;</a></h3>
+<p>Add <code>magni.ssh.wlkr.ch</code> and <code>modi.ssh.wlkr.ch</code> to the homelab key's
+<code>Host</code> line in your workstation's <a href="#ssh-config">SSH config</a>. The workers
+inherit the session's authorized keys. The session pod has no dispatch key.</p>
+<p><code>ssh magni.ssh.wlkr.ch</code> wakes the worker and waits for its shell. Each
+worker has its own home volume, <a href="#first-login">first login</a> and clones.</p>
+<p>A worker stays up while a connection is open or Claude Code is in a turn. A
+build left running in a shell after the connection closed does not keep it
+up. A new worker name is added to <code>workers.names</code> and to the <code>workers</code> list
+of both admission policies in the platform repository
+(<a href="https://homelab.wlkr.ch/platform/gateway-api/#route-hostnames">Route hostnames</a>).</p>
 <h3 id="secrets">Secrets<a class="headerlink" href="#secrets" title="Permanent link">&para;</a></h3>
 <p>None is generated: each comes from an account outside the cluster. In the
 platform repository, <code>make claude-session-pat SESSION=&lt;session&gt;</code> writes a

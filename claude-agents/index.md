@@ -33,6 +33,7 @@ Each session is a Claude Code instance that keeps running when the laptop is clo
 | `extraEgress` per session | A session reaches the package registries its own build needs, and no others |
 | `targetRevision` is the chart and image version | From 1.0 the chart version is the image version, and its packaged values pin the image by digest, so a re-pushed tag cannot change a running session. Claude Code is fetched and verified at pod start in the version of `modules.claude-code.version`, by default the one the chart release was tested with |
 | `persistence.existingClaim: claude-homelab`, declared in `pvc.yaml` | The home volume of the 0.x release, which the 1.0 chart no longer renders; `pvc.yaml` keeps it in Git with `Prune=false,Delete=false`. The 1.0 chart names its objects `mooring-<session>`; the claim keeps the old name, so the repositories, the login and the SSH host keys carry over |
+| `workers.names` on `claude-homelab` | Each [worker](<#workers>) has a separate pod with the session's tools, tokens and ServiceAccount. |
 | TLS ends in a proxy sidecar from the same image, with a per-session `Certificate` | Cilium's Gateway only passes `TLSRoute` traffic through, it cannot terminate it; sshd itself listens on loopback only |
 | `resources` in each session's values | The request covers a session's measured p95, so busy sessions do not stack on one worker. The limit leaves room for builds and subagents |
 | `ssh.authorizedKeys` holds one key per session, used for nothing else | The listener is on the public Gateway, so a key is a login from the Internet; a leaked key opens its own session only, with every token that session holds. Public keys are not secret; the private ones are guarded like the laptop itself |
@@ -92,6 +93,14 @@ Once per session, after the first start:
 2. Claude Code asks how to log in: pick **Claude account with subscription** and finish the browser flow.
 
 The login lives on the volume and survives restarts. Remote Control is on for every session through the managed settings the chart renders into the session's ConfigMap; the session appears in the Claude apps as `claude-<session>`.
+
+### Workers
+
+Add `magni.ssh.wlkr.ch` and `modi.ssh.wlkr.ch` to the homelab key's `Host` line in your workstation's [SSH config](<#ssh-config>). The workers inherit the session's authorized keys. The session pod has no dispatch key.
+
+`ssh magni.ssh.wlkr.ch` wakes the worker and waits for its shell. Each worker has its own home volume, [first login](<#first-login>) and clones.
+
+A worker stays up while a connection is open or Claude Code is in a turn. A build left running in a shell after the connection closed does not keep it up. A new worker name is added to `workers.names` and to the `workers` list of both admission policies in the platform repository ([Route hostnames](<https://homelab.wlkr.ch/platform/gateway-api/#route-hostnames>)).
 
 ### Secrets
 
