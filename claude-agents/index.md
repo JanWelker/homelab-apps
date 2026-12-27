@@ -1,6 +1,6 @@
 # Claude agents
 
-Each session is a Claude Code instance that keeps running when the laptop is closed: a pod with `sshd`, a Rex or tmux session and a volume, reached at `<session>.ssh.wlkr.ch`. The same session is also driven from the Claude apps through Remote Control. The image and the Helm chart are the user's own, built in the [`agent-mooring`](<https://github.com/JanWelker/agent-mooring>) repository, which [Conventions → Official upstream sources only](<https://homelab-apps.wlkr.ch/conventions/index.md#2-official-upstream-sources-only>) allows for the same reason as the Flowscape image. This repository holds one directory per session; the `claude-<session>` namespace itself is the platform's.
+Each session is a coding agent that keeps running when the laptop is closed: a pod with `sshd`, a Rex or tmux session and a volume, reached at `<session>.ssh.wlkr.ch`. The agent is the session's harness module: Claude Code, which is also driven from the Claude apps through Remote Control, or the [OpenCode](<#opencode>) server, as on `claude-homelab`. The image and the Helm chart are the user's own, built in the [`agent-mooring`](<https://github.com/JanWelker/agent-mooring>) repository, which [Conventions → Official upstream sources only](<https://homelab-apps.wlkr.ch/conventions/index.md#2-official-upstream-sources-only>) allows for the same reason as the Flowscape image. This repository holds one directory per session; the `claude-<session>` namespace itself is the platform's.
 
 ## At a glance
 
@@ -29,7 +29,9 @@ Each session is a Claude Code instance that keeps running when the laptop is clo
 | `modules.skills.repo: JanWelker/claude-skills` | Read-only checkout of the laptop's shared skills, refreshed at startup |
 | `modules.rex.enabled: true` on `claude-homelab` | Rex opens `main` over SSH. On a cold start the fetch container downloads the pinned build from `blob.superlogical.com`, which redirects to `dl.superlogical.com`. Both need HTTPS or the pod stays in Init. |
 | `modules.openappa.enabled: false` on `claude-homelab` | Off: on start the pod removes OpenAPPA's hooks, MCP server and skill and runs plain `claude`. `modules.openappa.policy` keeps the last tuned policy, so turning it back on starts from there. When on: the session reads cluster state, secrets paths and private repositories and can push and post to GitHub. [OpenAPPA](<https://openappa.com>) checks each tool call against what the session has read, so private data does not flow to public sinks. Only the main session (and its Remote Control) runs under `clappa`; ACP and hand-started `claude` are not gated. Tune the policy with `/appa-guide` in the session, then copy it into `appa.policy` with the `appa-sync` skill: the pod installs that file over `~/.config/appa/appa.toml` on every start, so a change made only on the PVC lasts until the next restart |
-| `modules.egm.enabled: true` on `claude-homelab` | The [Elephant-Goldfish Model](<https://egm.dev>) plugin (`/egm:egm-brainstorm`, `/egm:egm-draft`, `/egm:egm-review`, `/egm:egm-drift-report`) for designing changes and reviewing them with fresh-context subagents. The pod installs the release the image pins on start, so the version moves with the chart |
+| `modules.opencode.enabled: true` on `claude-homelab`, `modules.claude-code.enabled: false` | The chart runs one harness per session. The pod and both workers run the OpenCode server in `main` and no Claude Code, so no Remote Control and none of Claude Code's push and merge deny rules. See [OpenCode](<#opencode>) |
+| `modules.opencode.https.enabled: true` | The server answers at `https://homelab.ssh.wlkr.ch` without an SSH port forward: the TLS sidecar passes a connection that asked for HTTP/1.1 (ALPN) on to it and every other connection to sshd. No second host name, certificate or route. The listener is on the public Gateway, so the server's password is then the only control; it is 256 random bits on the volume and is read over SSH |
+| `modules.egm.enabled: false` on `claude-homelab` | Off while the harness is OpenCode: the plugin needs `claude-code`. When on: the [Elephant-Goldfish Model](<https://egm.dev>) plugin (`/egm:egm-brainstorm`, `/egm:egm-draft`, `/egm:egm-review`, `/egm:egm-drift-report`) for designing changes and reviewing them with fresh-context subagents. The pod installs the release the image pins on start, so the version moves with the chart |
 | `extraEgress` per session | A session reaches the package registries its own build needs, and no others |
 | `targetRevision` is the chart and image version | From 1.0 the chart version is the image version, and its packaged values pin the image by digest, so a re-pushed tag cannot change a running session. Claude Code is fetched and verified at pod start in the version of `modules.claude-code.version`, by default the one the chart release was tested with |
 | `persistence.existingClaim: claude-homelab`, declared in `pvc.yaml` | The home volume of the 0.x release, which the 1.0 chart no longer renders; `pvc.yaml` keeps it in Git with `Prune=false,Delete=false`. The 1.0 chart names its objects `mooring-<session>`; the claim keeps the old name, so the repositories, the login and the SSH host keys carry over |
@@ -93,6 +95,22 @@ Once per session, after the first start:
 2. Claude Code asks how to log in: pick **Claude account with subscription** and finish the browser flow.
 
 The login lives on the volume and survives restarts. Remote Control is on for every session through the managed settings the chart renders into the session's ConfigMap; the session appears in the Claude apps as `claude-<session>`.
+
+### OpenCode
+
+`claude-homelab` runs the OpenCode server instead of Claude Code. Work from an OpenCode client on the laptop; the password and a pairing link come over SSH:
+
+```bash
+# A one-time link for a browser or the desktop app
+ssh homelab.ssh.wlkr.ch opencode pair --url https://homelab.ssh.wlkr.ch
+# The terminal client
+OPENCODE_PASSWORD="$(ssh homelab.ssh.wlkr.ch opencode service get password)" \
+  opencode --server https://homelab.ssh.wlkr.ch
+```
+
+A worker has its own server and password at `https://<worker>.ssh.wlkr.ch`. A worker whose agent works is not stopped as idle, with no client connected.
+
+Sign in to a model provider once per volume with `opencode auth login` in a shell of the pod. The network policy allows OpenCode's own hosts (`opencode.ai`, `models.dev`); another provider's API host goes in `extraEgress`. The module's [README](<https://github.com/JanWelker/agent-mooring/blob/main/modules/opencode/README.md>) has the rest.
 
 ### Workers
 

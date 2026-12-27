@@ -703,6 +703,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#opencode" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        OpenCode
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#workers" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1247,6 +1258,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#opencode" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        OpenCode
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#workers" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1406,10 +1428,11 @@
 
 
 <h1 id="claude-agents">Claude agents<a class="headerlink" href="#claude-agents" title="Permanent link">&para;</a></h1>
-<p>Each session is a Claude Code instance that keeps running when the laptop is
+<p>Each session is a coding agent that keeps running when the laptop is
 closed: a pod with <code>sshd</code>, a Rex or tmux session and a volume, reached at
-<code>&lt;session&gt;.ssh.wlkr.ch</code>. The same session is also driven from the Claude apps
-through Remote Control. The image and the Helm chart are the user's own,
+<code>&lt;session&gt;.ssh.wlkr.ch</code>. The agent is the session's harness module: Claude
+Code, which is also driven from the Claude apps through Remote Control, or
+the <a href="#opencode">OpenCode</a> server, as on <code>claude-homelab</code>. The image and the Helm chart are the user's own,
 built in the <a href="https://github.com/JanWelker/agent-mooring"><code>agent-mooring</code></a> repository, which
 <a href="../conventions/#2-official-upstream-sources-only">Conventions → Official upstream sources only</a>
 allows for the same reason as the Flowscape image. This repository holds one
@@ -1508,8 +1531,16 @@ platform's.</p>
 <td>Off: on start the pod removes OpenAPPA's hooks, MCP server and skill and runs plain <code>claude</code>. <code>modules.openappa.policy</code> keeps the last tuned policy, so turning it back on starts from there. When on: the session reads cluster state, secrets paths and private repositories and can push and post to GitHub. <a href="https://openappa.com">OpenAPPA</a> checks each tool call against what the session has read, so private data does not flow to public sinks. Only the main session (and its Remote Control) runs under <code>clappa</code>; ACP and hand-started <code>claude</code> are not gated. Tune the policy with <code>/appa-guide</code> in the session, then copy it into <code>appa.policy</code> with the <code>appa-sync</code> skill: the pod installs that file over <code>~/.config/appa/appa.toml</code> on every start, so a change made only on the PVC lasts until the next restart</td>
 </tr>
 <tr>
-<td><code>modules.egm.enabled: true</code> on <code>claude-homelab</code></td>
-<td>The <a href="https://egm.dev">Elephant-Goldfish Model</a> plugin (<code>/egm:egm-brainstorm</code>, <code>/egm:egm-draft</code>, <code>/egm:egm-review</code>, <code>/egm:egm-drift-report</code>) for designing changes and reviewing them with fresh-context subagents. The pod installs the release the image pins on start, so the version moves with the chart</td>
+<td><code>modules.opencode.enabled: true</code> on <code>claude-homelab</code>, <code>modules.claude-code.enabled: false</code></td>
+<td>The chart runs one harness per session. The pod and both workers run the OpenCode server in <code>main</code> and no Claude Code, so no Remote Control and none of Claude Code's push and merge deny rules. See <a href="#opencode">OpenCode</a></td>
+</tr>
+<tr>
+<td><code>modules.opencode.https.enabled: true</code></td>
+<td>The server answers at <code>https://homelab.ssh.wlkr.ch</code> without an SSH port forward: the TLS sidecar passes a connection that asked for HTTP/1.1 (ALPN) on to it and every other connection to sshd. No second host name, certificate or route. The listener is on the public Gateway, so the server's password is then the only control; it is 256 random bits on the volume and is read over SSH</td>
+</tr>
+<tr>
+<td><code>modules.egm.enabled: false</code> on <code>claude-homelab</code></td>
+<td>Off while the harness is OpenCode: the plugin needs <code>claude-code</code>. When on: the <a href="https://egm.dev">Elephant-Goldfish Model</a> plugin (<code>/egm:egm-brainstorm</code>, <code>/egm:egm-draft</code>, <code>/egm:egm-review</code>, <code>/egm:egm-drift-report</code>) for designing changes and reviewing them with fresh-context subagents. The pod installs the release the image pins on start, so the version moves with the chart</td>
 </tr>
 <tr>
 <td><code>extraEgress</code> per session</td>
@@ -1642,6 +1673,24 @@ else, so one leaked key opens one session:</p>
 every session through the managed settings the chart renders into the
 session's ConfigMap; the session appears in the Claude apps as
 <code>claude-&lt;session&gt;</code>.</p>
+<h3 id="opencode">OpenCode<a class="headerlink" href="#opencode" title="Permanent link">&para;</a></h3>
+<p><code>claude-homelab</code> runs the OpenCode server instead of Claude Code. Work from
+an OpenCode client on the laptop; the password and a pairing link come over
+SSH:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># A one-time link for a browser or the desktop app</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>ssh<span class="w"> </span>homelab.ssh.wlkr.ch<span class="w"> </span>opencode<span class="w"> </span>pair<span class="w"> </span>--url<span class="w"> </span>https://homelab.ssh.wlkr.ch
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="c1"># The terminal client</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="nv">OPENCODE_PASSWORD</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>ssh<span class="w"> </span>homelab.ssh.wlkr.ch<span class="w"> </span>opencode<span class="w"> </span>service<span class="w"> </span>get<span class="w"> </span>password<span class="k">)</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">  </span>opencode<span class="w"> </span>--server<span class="w"> </span>https://homelab.ssh.wlkr.ch
+</span></code></pre></div>
+<p>A worker has its own server and password at <code>https://&lt;worker&gt;.ssh.wlkr.ch</code>.
+A worker whose agent works is not stopped as idle, with no client connected.</p>
+<p>Sign in to a model provider once per volume with <code>opencode auth login</code> in a
+shell of the pod. The network policy allows OpenCode's own hosts
+(<code>opencode.ai</code>, <code>models.dev</code>); another provider's API host goes in
+<code>extraEgress</code>. The module's
+<a href="https://github.com/JanWelker/agent-mooring/blob/main/modules/opencode/README.md">README</a>
+has the rest.</p>
 <h3 id="workers">Workers<a class="headerlink" href="#workers" title="Permanent link">&para;</a></h3>
 <p>Add <code>magni.ssh.wlkr.ch</code> and <code>modi.ssh.wlkr.ch</code> to the homelab key's
 <code>Host</code> line in your workstation's <a href="#ssh-config">SSH config</a>. The workers
@@ -1791,8 +1840,8 @@ which works because a command bypasses the multiplexer.</p>
       requests and merge conflicts.</li>
 </ul>
 <h2 id="health-check">Health check<a class="headerlink" href="#health-check" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>kubectl<span class="w"> </span>get<span class="w"> </span>pods,statefulsets,tlsroute<span class="w"> </span>-A<span class="w"> </span>-l<span class="w"> </span>app.kubernetes.io/name<span class="o">=</span>agent-mooring
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>openssl<span class="w"> </span>s_client<span class="w"> </span>-quiet<span class="w"> </span>-servername<span class="w"> </span>homelab.ssh.wlkr.ch<span class="w"> </span>-connect<span class="w"> </span>homelab.ssh.wlkr.ch:443<span class="w"> </span>&lt;/dev/null<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-1
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>kubectl<span class="w"> </span>get<span class="w"> </span>pods,statefulsets,tlsroute<span class="w"> </span>-A<span class="w"> </span>-l<span class="w"> </span>app.kubernetes.io/name<span class="o">=</span>agent-mooring
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>openssl<span class="w"> </span>s_client<span class="w"> </span>-quiet<span class="w"> </span>-servername<span class="w"> </span>homelab.ssh.wlkr.ch<span class="w"> </span>-connect<span class="w"> </span>homelab.ssh.wlkr.ch:443<span class="w"> </span>&lt;/dev/null<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-1
 </span></code></pre></div>
 <p>The last command prints the SSH banner (<code>SSH-2.0-OpenSSH_...</code>) when the whole
 path works: DNS, certificate, Gateway, policy and <code>sshd</code>.</p>
