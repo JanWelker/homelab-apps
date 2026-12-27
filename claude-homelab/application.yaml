@@ -11,7 +11,7 @@ spec:
     # Why each value is what it is: docs/claude-agents.md#configuration
     - repoURL: ghcr.io/janwelker/charts
       chart: agent-mooring
-      targetRevision: 2.1.2
+      targetRevision: 2.2.0
       helm:
         valuesObject:
           session: homelab
@@ -72,8 +72,15 @@ spec:
             - host: dl.superlogical.com
               ports: [443]
           modules:
-            claude-code:
+            # The harness is the OpenCode server; see docs/claude-agents.md#opencode
+            opencode:
               enabled: true
+              # Served at https://homelab.ssh.wlkr.ch by the tls sidecar
+              https:
+                enabled: true
+            # Off: one harness per session. The settings are kept for turning it on again.
+            claude-code:
+              enabled: false
               settings:
                 # Reset times in Zurich time
                 statusLine:
@@ -110,9 +117,9 @@ spec:
             # The main session in Rex; see docs/claude-agents.md#configuration
             rex:
               enabled: true
-            # The Elephant-Goldfish Model plugin; see docs/claude-agents.md#configuration
+            # The Elephant-Goldfish Model plugin needs claude-code; see docs/claude-agents.md#configuration
             egm:
-              enabled: true
+              enabled: false
             # OpenAPPA is off; the policy is kept for turning it on again. See docs/claude-agents.md#configuration
             openappa:
               enabled: false
