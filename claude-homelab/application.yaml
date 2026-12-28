@@ -105,8 +105,10 @@ spec:
               ports: [443]
             - host: apk.cgr.dev
               ports: [443]
-            # Render the Dependency-Track chart in homelab-apps checks
+            # Render Dependency-Track and the platform's cert-manager for make dry-run-input
             - host: dependencytrack.github.io
+              ports: [443]
+            - host: charts.jetstack.io
               ports: [443]
             # GitHub source archives and Actions results
             - host: codeload.github.com
