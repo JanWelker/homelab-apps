@@ -91,7 +91,9 @@ spec:
               ports: [443]
             - host: impeccable.style
               ports: [443]
-            # Python packages and Astral releases
+            # Go modules, Python packages and Astral releases
+            - host: proxy.golang.org
+              ports: [443]
             - host: pypi.org
               ports: [443]
             - host: files.pythonhosted.org
@@ -107,6 +109,8 @@ spec:
               ports: [443]
             # Browser downloads
             - host: cdn.playwright.dev
+              ports: [443]
+            - host: playwright.download.prss.microsoft.com
               ports: [443]
             - host: storage.googleapis.com
               ports: [443]
