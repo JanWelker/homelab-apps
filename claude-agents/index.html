@@ -1549,7 +1549,7 @@ platform's.</p>
 </tr>
 <tr>
 <td><code>extraEgress</code> per session</td>
-<td>A session reaches the package registries its own build needs, and no others</td>
+<td>Adds approved destinations to the <a href="#network-policy">network policy</a> without changing the chart</td>
 </tr>
 <tr>
 <td><code>targetRevision</code> is the chart and image version</td>
@@ -1602,8 +1602,9 @@ platform's.</p>
 <a href="../conventions/#5-ship-a-ciliumnetworkpolicy">Conventions → Ship a <code>CiliumNetworkPolicy</code></a>;
 rollout and debugging are in
 <a href="https://homelab.wlkr.ch/platform/security-policies/#network-policies">Security Policies</a>.
-The names an agent may reach live in each session's own policy, rendered by
-the chart from its values (<code>extraEgress</code> adds to them).</p>
+The chart renders the session and worker policies from the enabled modules
+and <a href="https://github.com/JanWelker/homelab-apps/blob/main/claude-homelab/application.yaml"><code>extraEgress</code></a>.
+The activator has a separate policy.</p>
 <table>
 <thead>
 <tr>
@@ -1630,7 +1631,7 @@ the chart from its values (<code>extraEgress</code> adds to them).</p>
 </tr>
 <tr>
 <td>Public destinations</td>
-<td>Only chart-approved names; run general downloads and builds outside the diagnostic session</td>
+<td>The homelab session can fetch documentation, Python packages, tool releases, browsers, GitHub archives and Actions results. A hostname rule for shared storage cannot restrict traffic to one bucket.</td>
 </tr>
 <tr>
 <td><code>homelab-session</code>: Prometheus, Loki, Hubble Relay, the Argo CD server and OpenBao</td>

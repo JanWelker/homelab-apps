@@ -1470,10 +1470,8 @@ so a request cannot skip it.</p>
 <p>At the default wave it lands after the <code>Cluster</code> from rule 3, and a rule the
 <code>Cluster</code> needs in order to go Healthy can never unblock the wave it is stuck
 behind — see <a href="#sync-stuck-on-the-database">Sync stuck on the database</a>.</p>
-<p>Exception: the <code>homelab</code> session's policy allows every public address as a
-<code>toCIDRSet</code> instead of names, because a diagnosis fetches whatever it needs
-and a name list would be a firewall change per lookup; see
-<a href="../claude-agents/#network-policy">Claude agents → Network policy</a>.</p>
+<p>The <a href="../claude-agents/#network-policy">agent chart</a> renders the session's
+external name rules from its values.</p>
 <h3 id="6-authentication-is-authentiks-not-the-applications">6. Authentication is Authentik's, not the application's<a class="headerlink" href="#6-authentication-is-authentiks-not-the-applications" title="Permanent link">&para;</a></h3>
 <p>Which shape applies is decided by what the application supports:</p>
 <ul>
