@@ -45,7 +45,7 @@ platform's.
 | `modules.opencode.enabled: true` on `claude-homelab`, `modules.claude-code.enabled: false` | The chart runs one harness per session. The pod and both workers run the OpenCode server in `main` and no Claude Code, so no Remote Control and none of Claude Code's push and merge deny rules. See [OpenCode](#opencode) |
 | `modules.opencode.https.enabled: true` | The server answers at `https://homelab.ssh.wlkr.ch` without an SSH port forward: the TLS sidecar passes a connection on to it unless it opens as SSH. No second host name, certificate or route. The listener is on the public Gateway, so the server's password is then the only control; it is 256 random bits on the volume and is read over SSH |
 | `modules.egm.enabled: false` on `claude-homelab` | Off while the harness is OpenCode: the plugin needs `claude-code`. When on: the [Elephant-Goldfish Model](https://egm.dev) plugin (`/egm:egm-brainstorm`, `/egm:egm-draft`, `/egm:egm-review`, `/egm:egm-drift-report`) for designing changes and reviewing them with fresh-context subagents. The pod installs the release the image pins on start, so the version moves with the chart |
-| `extraEgress` per session | A session reaches the package registries its own build needs, and no others |
+| `extraEgress` per session | Adds approved destinations to the [network policy](#network-policy) without changing the chart |
 | `targetRevision` is the chart and image version | From 1.0 the chart version is the image version, and its packaged values pin the image by digest, so a re-pushed tag cannot change a running session. Claude Code is fetched and verified at pod start in the version of `modules.claude-code.version`, by default the one the chart release was tested with |
 | `persistence.existingClaim: claude-homelab`, declared in `pvc.yaml` | The home volume of the 0.x release, which the 1.0 chart no longer renders; `pvc.yaml` keeps it in Git with `Prune=false,Delete=false`. The 1.0 chart names its objects `mooring-<session>`; the claim keeps the old name, so the repositories, the login and the SSH host keys carry over |
 | `workers.names` on `claude-homelab` | Each [worker](#workers) has a separate pod with the session's tools, tokens and ServiceAccount. |
@@ -66,8 +66,9 @@ Every rule in
 [Conventions → Ship a `CiliumNetworkPolicy`](conventions.md#5-ship-a-ciliumnetworkpolicy);
 rollout and debugging are in
 [Security Policies](https://homelab.wlkr.ch/platform/security-policies/#network-policies).
-The names an agent may reach live in each session's own policy, rendered by
-the chart from its values (`extraEgress` adds to them).
+The chart renders the session and worker policies from the enabled modules
+and [`extraEgress`](https://github.com/JanWelker/homelab-apps/blob/main/claude-homelab/application.yaml).
+The activator has a separate policy.
 
 | Rule | Why |
 | --- | --- |
@@ -75,7 +76,7 @@ the chart from its values (`extraEgress` adds to them).
 | Ingress on 2222 from `host` and `remote-node` | The kubelet's probes, the pair every policy names ([Conventions → rule 5](conventions.md#5-ship-a-ciliumnetworkpolicy)). The only network probe is the TLS sidecar's; the agent's probes run inside the container, so no other port is open to the nodes |
 | Ingress and egress within the namespace | The chart's pod and its sidecar; no other session shares it |
 | Default egress to the namespace only | A session reaches nothing else unless its own policy says so. Those names (the Claude API, GitHub when `repos` or `skills.repo` is set, the Argo CD server) are the agent's reach, so adding one is reviewed like a firewall change |
-| Public destinations | Only chart-approved names; run general downloads and builds outside the diagnostic session |
+| Public destinations | The homelab session can fetch documentation, Python packages, tool releases, browsers, GitHub archives and Actions results. A hostname rule for shared storage cannot restrict traffic to one bucket. |
 | `homelab-session`: Prometheus, Loki, Hubble Relay, the Argo CD server and OpenBao | The APIs the session diagnoses with; each service's own policy admits the session in the platform repository. The Argo CD server pod is needed for `argo-grpc` too, because the Gateway checks the caller's egress against the backend |
 
 ## Usage
