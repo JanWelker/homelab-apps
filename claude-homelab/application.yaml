@@ -100,7 +100,9 @@ spec:
               ports: [443]
             - host: releases.astral.sh
               ports: [443]
-            # Check package availability in agent-mooring's Wolfi base image
+            # Verify agent-mooring's Claude Code pin and Wolfi packages
+            - host: downloads.claude.ai
+              ports: [443]
             - host: apk.cgr.dev
               ports: [443]
             # Render the Dependency-Track chart in homelab-apps checks
