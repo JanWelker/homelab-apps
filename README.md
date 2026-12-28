@@ -29,7 +29,8 @@ Here, the author's values sit in:
 
 - every `*/application.yaml` `repoURL` that points at this repository
 - `docs/CNAME`
-- `zensical.toml`: `site_url`, `repo_url`, `copyright`
+- `zensical.toml`: `site_url`, `repo_url`, `copyright`, and the sibling site
+  under `extra.federated_search`
 - `.github/CODEOWNERS`
 - the shared Renovate preset `renovate.json` extends
 - the analytics partial in `overrides/partials/integrations/analytics/`
@@ -43,6 +44,11 @@ platform documentation.
 A new application needs a page in `docs/`, registered in `zensical.toml` under
 `nav` and under `plugins.llmstxt.sections` (which builds `llms.txt` for LLM
 clients). The site builds with `--strict`, so an unregistered page fails CI.
+
+The search box also returns pages of the platform site, and the platform
+site returns these. The script, the template that loads it and the setting are
+the same in both repositories:
+[Site Search](https://homelab.wlkr.ch/development/site-search/).
 
 Coding agents: start with [AGENTS.md](AGENTS.md).
 
