@@ -100,6 +100,16 @@ spec:
               ports: [443]
             - host: releases.astral.sh
               ports: [443]
+            # Verify agent-mooring's Claude Code pin and Wolfi packages
+            - host: downloads.claude.ai
+              ports: [443]
+            - host: apk.cgr.dev
+              ports: [443]
+            # Render Dependency-Track and the platform's cert-manager for make dry-run-input
+            - host: dependencytrack.github.io
+              ports: [443]
+            - host: charts.jetstack.io
+              ports: [443]
             # GitHub source archives and Actions results
             - host: codeload.github.com
               ports: [443]

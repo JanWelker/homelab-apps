@@ -76,7 +76,7 @@ The activator has a separate policy.
 | Ingress on 2222 from `host` and `remote-node` | The kubelet's probes, the pair every policy names ([Conventions → rule 5](conventions.md#5-ship-a-ciliumnetworkpolicy)). The only network probe is the TLS sidecar's; the agent's probes run inside the container, so no other port is open to the nodes |
 | Ingress and egress within the namespace | The chart's pod and its sidecar; no other session shares it |
 | Default egress to the namespace only | A session reaches nothing else unless its own policy says so. Those names (the Claude API, GitHub when `repos` or `skills.repo` is set, the Argo CD server) are the agent's reach, so adding one is reviewed like a firewall change |
-| Public destinations | The homelab session can fetch documentation, Go modules, Python packages, tool releases, Playwright browsers, GitHub archives and Actions results. A hostname rule for shared storage cannot restrict traffic to one bucket. |
+| Public destinations | The homelab session can verify the agent image's Wolfi packages and pinned Claude Code release, and render the Dependency-Track and cert-manager charts for manifest checks. It can also fetch documentation, Go modules, Python packages, tool releases, Playwright browsers, GitHub archives and Actions results. Hostname rules cannot limit access to one storage bucket or distinguish sites sharing an IP address. |
 | `homelab-session`: Prometheus, Loki, Hubble Relay, the Argo CD server and OpenBao | The APIs the session diagnoses with; each service's own policy admits the session in the platform repository. The Argo CD server pod is needed for `argo-grpc` too, because the Gateway checks the caller's egress against the backend |
 
 ## Usage
