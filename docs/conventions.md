@@ -154,10 +154,8 @@ At the default wave it lands after the `Cluster` from rule 3, and a rule the
 `Cluster` needs in order to go Healthy can never unblock the wave it is stuck
 behind — see [Sync stuck on the database](#sync-stuck-on-the-database).
 
-Exception: the `homelab` session's policy allows every public address as a
-`toCIDRSet` instead of names, because a diagnosis fetches whatever it needs
-and a name list would be a firewall change per lookup; see
-[Claude agents → Network policy](claude-agents.md#network-policy).
+The [agent chart](claude-agents.md#network-policy) renders the session's
+external name rules from its values.
 
 ### 6. Authentication is Authentik's, not the application's
 
