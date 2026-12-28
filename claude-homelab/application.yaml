@@ -67,6 +67,10 @@ spec:
               - modi
             persistence:
               storageClass: rook-ceph-block
+          # No usage metrics to Datadog; see docs/claude-agents.md#configuration
+          extraEnv:
+            - name: DISABLE_TELEMETRY
+              value: "1"
           # Shared by the session and its workers; see docs/claude-agents.md#network-policy
           extraEgress:
             # Rex's download redirect and OpenCode's model providers
