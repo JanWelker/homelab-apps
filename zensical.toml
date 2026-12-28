@@ -41,6 +41,13 @@ nav = [
 [project.extra.analytics]
 provider = "custom"
 
+# The other half of the documentation. Its search index is merged into this
+# site's at load time, so one search box covers both:
+# https://homelab.wlkr.ch/development/site-search/
+[project.extra.federated_search]
+url = "https://homelab.wlkr.ch/"
+name = "Platform docs"
+
 [project.theme]
 variant = "modern"
 # Suppress the theme's Google Fonts <link>; docs/stylesheets/fonts.css declares
