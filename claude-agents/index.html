@@ -1536,7 +1536,7 @@ platform's.</p>
 </tr>
 <tr>
 <td><code>modules.opencode.https.enabled: true</code></td>
-<td>The server answers at <code>https://homelab.ssh.wlkr.ch</code> without an SSH port forward: the TLS sidecar passes a connection that asked for HTTP/1.1 (ALPN) on to it and every other connection to sshd. No second host name, certificate or route. The listener is on the public Gateway, so the server's password is then the only control; it is 256 random bits on the volume and is read over SSH</td>
+<td>The server answers at <code>https://homelab.ssh.wlkr.ch</code> without an SSH port forward: the TLS sidecar passes a connection on to it unless it opens as SSH. No second host name, certificate or route. The listener is on the public Gateway, so the server's password is then the only control; it is 256 random bits on the volume and is read over SSH</td>
 </tr>
 <tr>
 <td><code>modules.egm.enabled: false</code> on <code>claude-homelab</code></td>
@@ -1686,9 +1686,9 @@ SSH:</p>
 <p>A worker has its own server and password at <code>https://&lt;worker&gt;.ssh.wlkr.ch</code>.
 A worker whose agent works is not stopped as idle, with no client connected.</p>
 <p>Sign in to a model provider once per volume with <code>opencode auth login</code> in a
-shell of the pod. The network policy allows OpenCode's own hosts
-(<code>opencode.ai</code>, <code>models.dev</code>); another provider's API host goes in
-<code>extraEgress</code>. The module's
+shell of the pod. The chart allows OpenCode's own hosts; a provider's hosts
+go in <code>extraEgress</code>: the API and the OAuth token host for Anthropic, and for
+OpenAI also <code>chatgpt.com</code>, which serves a ChatGPT subscription. The module's
 <a href="https://github.com/JanWelker/agent-mooring/blob/main/modules/opencode/README.md">README</a>
 has the rest.</p>
 <h3 id="workers">Workers<a class="headerlink" href="#workers" title="Permanent link">&para;</a></h3>
