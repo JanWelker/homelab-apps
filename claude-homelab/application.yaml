@@ -67,9 +67,19 @@ spec:
               - modi
             persistence:
               storageClass: rook-ceph-block
-          # Rex redirects its pinned download to this host.
+          # Rex's download redirect and OpenCode's model providers; see docs/claude-agents.md#opencode
           extraEgress:
             - host: dl.superlogical.com
+              ports: [443]
+            - host: api.anthropic.com
+              ports: [443]
+            - host: platform.claude.com
+              ports: [443]
+            - host: api.openai.com
+              ports: [443]
+            - host: auth.openai.com
+              ports: [443]
+            - host: chatgpt.com
               ports: [443]
           modules:
             # The harness is the OpenCode server; see docs/claude-agents.md#opencode
