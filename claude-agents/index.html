@@ -1552,6 +1552,10 @@ platform's.</p>
 <td>Adds approved destinations to the <a href="#network-policy">network policy</a> without changing the chart</td>
 </tr>
 <tr>
+<td><code>extraEnv</code> sets <code>DISABLE_TELEMETRY</code></td>
+<td>The Claude Code that OpenCode starts for an Anthropic model reports usage metrics to Datadog, a name the <a href="#network-policy">network policy</a> leaves out; switched off at the source, the reports are not attempted and do not fill the drop log. The switch also stops feature-flag evaluation, which <a href="https://code.claude.com/docs/en/data-usage#telemetry-services">Remote Control needs</a>, so remove it before going back to the <code>claude-code</code> harness</td>
+</tr>
+<tr>
 <td><code>targetRevision</code> is the chart and image version</td>
 <td>From 1.0 the chart version is the image version, and its packaged values pin the image by digest, so a re-pushed tag cannot change a running session. Claude Code is fetched and verified at pod start in the version of <code>modules.claude-code.version</code>, by default the one the chart release was tested with</td>
 </tr>
