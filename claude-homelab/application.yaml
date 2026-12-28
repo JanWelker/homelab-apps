@@ -100,6 +100,12 @@ spec:
               ports: [443]
             - host: releases.astral.sh
               ports: [443]
+            # Check package availability in agent-mooring's Wolfi base image
+            - host: apk.cgr.dev
+              ports: [443]
+            # Render the Dependency-Track chart in homelab-apps checks
+            - host: dependencytrack.github.io
+              ports: [443]
             # GitHub source archives and Actions results
             - host: codeload.github.com
               ports: [443]
