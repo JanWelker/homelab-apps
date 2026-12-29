@@ -95,6 +95,8 @@ spec:
               ports: [443]
             - host: impeccable.style
               ports: [443]
+            - host: code.claude.com
+              ports: [443]
             # Go modules, Python packages and Astral releases
             - host: proxy.golang.org
               ports: [443]
