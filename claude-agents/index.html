@@ -730,6 +730,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#usage-metrics" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Usage metrics
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#secrets" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1285,6 +1296,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#usage-metrics" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Usage metrics
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#secrets" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1532,10 +1554,6 @@ platform's.</p>
 <td>Rex opens <code>main</code> over SSH. On a cold start the fetch container downloads the pinned build from <code>blob.superlogical.com</code>, which redirects to <code>dl.superlogical.com</code>. Both need HTTPS or the pod stays in Init.</td>
 </tr>
 <tr>
-<td><code>modules.openappa.enabled: false</code> on <code>claude-homelab</code></td>
-<td>Off: on start the pod removes OpenAPPA's hooks, MCP server and skill and runs plain <code>claude</code>. <code>modules.openappa.policy</code> keeps the last tuned policy, so turning it back on starts from there. When on: the session reads cluster state, secrets paths and private repositories and can push and post to GitHub. <a href="https://openappa.com">OpenAPPA</a> checks each tool call against what the session has read, so private data does not flow to public sinks. Only the main session (and its Remote Control) runs under <code>clappa</code>; ACP and hand-started <code>claude</code> are not gated. Tune the policy with <code>/appa-guide</code> in the session, then copy it into <code>appa.policy</code> with the <code>appa-sync</code> skill: the pod installs that file over <code>~/.config/appa/appa.toml</code> on every start, so a change made only on the PVC lasts until the next restart</td>
-</tr>
-<tr>
 <td><code>modules.opencode.enabled: true</code> on <code>claude-homelab</code>, <code>modules.claude-code.enabled: false</code></td>
 <td>The chart runs one harness per session. The pod and both workers run the OpenCode server in <code>main</code> and no Claude Code, so no Remote Control and none of Claude Code's push and merge deny rules. See <a href="#opencode">OpenCode</a></td>
 </tr>
@@ -1638,6 +1656,10 @@ The activator has a separate policy.</p>
 <td>The homelab session can verify the agent image's Wolfi packages and pinned Claude Code release, and render the Dependency-Track and cert-manager charts for manifest checks. It can also fetch documentation, Go modules, Python packages, tool releases, Playwright browsers, GitHub archives and Actions results. Hostname rules cannot limit access to one storage bucket or distinguish sites sharing an IP address.</td>
 </tr>
 <tr>
+<td><code>usage-metrics</code>: ingress from Prometheus</td>
+<td>Opens only the metrics port on the session and workers. The existing same-namespace rule still applies</td>
+</tr>
+<tr>
 <td><code>homelab-session</code>: Prometheus, Loki, Hubble Relay, the Argo CD server and OpenBao</td>
 <td>The APIs the session diagnoses with; each service's own policy admits the session in the platform repository. The Argo CD server pod is needed for <code>argo-grpc</code> too, because the Gateway checks the caller's egress against the backend</td>
 </tr>
@@ -1712,6 +1734,25 @@ build left running in a shell after the connection closed does not keep it
 up. A new worker name is added to <code>workers.names</code> and to the <code>workers</code> list
 of both admission policies in the platform repository
 (<a href="https://homelab.wlkr.ch/platform/gateway-api/#route-hostnames">Route hostnames</a>).</p>
+<h3 id="usage-metrics">Usage metrics<a class="headerlink" href="#usage-metrics" title="Permanent link">&para;</a></h3>
+<p><code>modules.opencode.usageMetrics.enabled</code> starts an exporter alongside OpenCode.
+The listener has no authentication. Keep the <a href="#network-policy">network policy</a>
+in place and the port off the Gateway.</p>
+<p>The <a href="https://monitoring.infra.k8s.wlkr.ch/d/ai-subscriptions">AI subscriptions dashboard</a>
+uses the latest account reading for each window across running pods.
+Use the same account for each provider on every pod. Claude updates on
+replies that report limits. OpenAI token sharing needs a
+<a href="https://github.com/JanWelker/agent-mooring/blob/main/modules/opencode/README.md#usage-metrics">manual reading</a>
+on the main pod if the provider shows the percentage used and reset time.</p>
+<p><strong>Model activity</strong> ranks OpenCode steps and output tokens for both providers.
+It excludes sleeping workers and activity in other clients. Prometheus
+<a href="https://homelab.wlkr.ch/platform/monitoring/#scrape-targets">scrapes</a> the
+<code>mooring_*</code> gauges directly from the pods. Anyone with datasource access
+can see these aggregates.</p>
+<p>In Grafana Explore, <code>up{namespace="claude-homelab",endpoint="usage-metrics"}</code>
+and <code>mooring_opencode_read_success{namespace="claude-homelab"}</code> should both
+return <code>1</code> for each running pod. The first checks the scrape and the second
+checks access to OpenCode's local database.</p>
 <h3 id="secrets">Secrets<a class="headerlink" href="#secrets" title="Permanent link">&para;</a></h3>
 <p>None is generated: each comes from an account outside the cluster. In the
 platform repository, <code>make claude-session-pat SESSION=&lt;session&gt;</code> writes a
@@ -1851,7 +1892,8 @@ which works because a command bypasses the multiplexer.</p>
 </ul>
 <h2 id="health-check">Health check<a class="headerlink" href="#health-check" title="Permanent link">&para;</a></h2>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>kubectl<span class="w"> </span>get<span class="w"> </span>pods,statefulsets,tlsroute<span class="w"> </span>-A<span class="w"> </span>-l<span class="w"> </span>app.kubernetes.io/name<span class="o">=</span>agent-mooring
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>openssl<span class="w"> </span>s_client<span class="w"> </span>-quiet<span class="w"> </span>-servername<span class="w"> </span>homelab.ssh.wlkr.ch<span class="w"> </span>-connect<span class="w"> </span>homelab.ssh.wlkr.ch:443<span class="w"> </span>&lt;/dev/null<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-1
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>kubectl<span class="w"> </span>-n<span class="w"> </span>monitoring<span class="w"> </span>get<span class="w"> </span>podmonitor<span class="w"> </span>agent-mooring-usage
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>openssl<span class="w"> </span>s_client<span class="w"> </span>-quiet<span class="w"> </span>-servername<span class="w"> </span>homelab.ssh.wlkr.ch<span class="w"> </span>-connect<span class="w"> </span>homelab.ssh.wlkr.ch:443<span class="w"> </span>&lt;/dev/null<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-1
 </span></code></pre></div>
 <p>The last command prints the SSH banner (<code>SSH-2.0-OpenSSH_...</code>) when the whole
 path works: DNS, certificate, Gateway, policy and <code>sshd</code>.</p>
