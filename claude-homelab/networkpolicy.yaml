@@ -32,6 +32,31 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
+  name: usage-metrics
+  namespace: claude-homelab
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  description: >-
+    Prometheus scrapes the session and its running workers on the usage
+    metrics port. The activator is not selected.
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: agent-mooring
+      k8s:io.cilium.k8s.policy.serviceaccount: claude-reader
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            k8s:app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "9464"
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
   name: default-egress
   namespace: claude-homelab
   annotations:
