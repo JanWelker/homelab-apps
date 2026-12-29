@@ -28,7 +28,6 @@ Each session is a coding agent that keeps running when the laptop is closed: a p
 | `modules.repos.list` set per session, with `modules.github` | Clones each repository once into `$HOME` and creates the GitHub token `ExternalSecret`; one token covers the list. Without the `repos`, `skills` and `github` modules there is no clone, no token and no GitHub egress |
 | `modules.skills.repo: JanWelker/claude-skills` | Read-only checkout of the laptop's shared skills, refreshed at startup |
 | `modules.rex.enabled: true` on `claude-homelab` | Rex opens `main` over SSH. On a cold start the fetch container downloads the pinned build from `blob.superlogical.com`, which redirects to `dl.superlogical.com`. Both need HTTPS or the pod stays in Init. |
-| `modules.openappa.enabled: false` on `claude-homelab` | Off: on start the pod removes OpenAPPA's hooks, MCP server and skill and runs plain `claude`. `modules.openappa.policy` keeps the last tuned policy, so turning it back on starts from there. When on: the session reads cluster state, secrets paths and private repositories and can push and post to GitHub. [OpenAPPA](<https://openappa.com>) checks each tool call against what the session has read, so private data does not flow to public sinks. Only the main session (and its Remote Control) runs under `clappa`; ACP and hand-started `claude` are not gated. Tune the policy with `/appa-guide` in the session, then copy it into `appa.policy` with the `appa-sync` skill: the pod installs that file over `~/.config/appa/appa.toml` on every start, so a change made only on the PVC lasts until the next restart |
 | `modules.opencode.enabled: true` on `claude-homelab`, `modules.claude-code.enabled: false` | The chart runs one harness per session. The pod and both workers run the OpenCode server in `main` and no Claude Code, so no Remote Control and none of Claude Code's push and merge deny rules. See [OpenCode](<#opencode>) |
 | `modules.opencode.https.enabled: true` | The server answers at `https://homelab.ssh.wlkr.ch` without an SSH port forward: the TLS sidecar passes a connection on to it unless it opens as SSH. No second host name, certificate or route. The listener is on the public Gateway, so the server's password is then the only control; it is 256 random bits on the volume and is read over SSH |
 | `modules.egm.enabled: false` on `claude-homelab` | Off while the harness is OpenCode: the plugin needs `claude-code`. When on: the [Elephant-Goldfish Model](<https://egm.dev>) plugin (`/egm:egm-brainstorm`, `/egm:egm-draft`, `/egm:egm-review`, `/egm:egm-drift-report`) for designing changes and reviewing them with fresh-context subagents. The pod installs the release the image pins on start, so the version moves with the chart |
@@ -124,11 +123,13 @@ A worker stays up while a connection is open or Claude Code is in a turn. A buil
 
 ### Usage metrics
 
-Enable `modules.opencode.usageMetrics.enabled` in `claude-homelab` only after the pinned chart supports it. An older schema rejects the setting and blocks the entire sync.
+`modules.opencode.usageMetrics.enabled` starts an exporter alongside OpenCode. The listener has no authentication. Keep the [network policy](<#network-policy>) in place and the port off the Gateway.
 
 The [AI subscriptions dashboard](<https://monitoring.infra.k8s.wlkr.ch/d/ai-subscriptions>) uses the latest account reading for each window across running pods. Use the same account for each provider on every pod. Claude updates on replies that report limits. OpenAI token sharing needs a [manual reading](<https://github.com/JanWelker/agent-mooring/blob/main/modules/opencode/README.md#usage-metrics>) on the main pod if the provider shows the percentage used and reset time.
 
 **Model activity** ranks OpenCode steps and output tokens for both providers. It excludes sleeping workers and activity in other clients. Prometheus [scrapes](<https://homelab.wlkr.ch/platform/monitoring/#scrape-targets>) the `mooring_*` gauges directly from the pods. Anyone with datasource access can see these aggregates.
+
+In Grafana Explore, `up{namespace="claude-homelab",endpoint="usage-metrics"}` and `mooring_opencode_read_success{namespace="claude-homelab"}` should both return `1` for each running pod. The first checks the scrape and the second checks access to OpenCode's local database.
 
 ### Secrets
 
