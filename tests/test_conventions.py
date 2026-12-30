@@ -390,6 +390,39 @@ def test_every_namespace_with_pods_is_default_deny(rendered):
     )
 
 
+def test_homelab_agents_can_reach_the_public_web(rendered):
+    """Only the session and workers get public web access; see claude-agents/#network-policy."""
+    policies = by_namespace(rendered, "CiliumNetworkPolicy")["claude-homelab"]
+    (web,) = [
+        (policy["spec"]["endpointSelector"], rule)
+        for _, policy in policies
+        for rule in policy["spec"].get("egress", [])
+        if "toCIDRSet" in rule
+        or "toCIDR" in rule
+        or {"all", "world", "world-ipv4", "world-ipv6"}.intersection(rule.get("toEntities", []))
+    ]
+    selector, rule = web
+    assert selector == {
+        "matchLabels": {
+            "app.kubernetes.io/name": "agent-mooring",
+            "k8s:io.cilium.k8s.policy.serviceaccount": "claude-reader",
+        }
+    }
+    assert rule["toPorts"] == [
+        {"ports": [{"port": "80", "protocol": "TCP"}, {"port": "443", "protocol": "TCP"}]}
+    ]
+    (block,) = rule["toCIDRSet"]
+    assert block["cidr"] == "0.0.0.0/0"
+    assert {
+        "10.0.0.0/8",
+        "100.64.0.0/10",
+        "127.0.0.0/8",
+        "169.254.0.0/16",
+        "172.16.0.0/12",
+        "192.168.0.0/16",
+    } <= set(block["except"])
+
+
 def test_the_operator_reaches_every_database(rendered):
     violations = []
     policies = by_namespace(rendered, "CiliumNetworkPolicy")
