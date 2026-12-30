@@ -70,7 +70,7 @@ Exception: the `claude-*` sessions ship no namespace: the platform declares each
 
 ### 5\. Ship a `CiliumNetworkPolicy`
 
-Not a plain `NetworkPolicy`, which blocks the kubelet's health probes. Every policy needs `fromEntities: [host, remote-node]` for those probes, one rule for the way users arrive, the namespace itself on both halves (`fromEndpoints: [{}]`, `toEndpoints: [{}]`), and every outside name as `toFQDNs`. No DNS rule: the platform grants every pod its lookups through the proxy in one cluster-wide policy, so a copy here only hides what the namespace adds — see [Security Policies → Cluster-wide rules](<https://homelab.wlkr.ch/platform/security-policies/#cluster-wide-rules>). The arrival rule depends on rule 6: `fromEntities: [ingress]` where the Gateway reaches the pod directly, or the Authentik server pods and nothing else where the outpost sits in front, so a request cannot skip it.
+A plain `NetworkPolicy` blocks kubelet probes. Allow probes with `fromEntities: [host, remote-node]`, user traffic as below, and the namespace itself in both directions (`fromEndpoints: [{}]`, `toEndpoints: [{}]`). Use `toFQDNs` for named external destinations. Omit DNS rules: the platform already sends every pod's lookups through the proxy — see [Security Policies → Cluster-wide rules](<https://homelab.wlkr.ch/platform/security-policies/#cluster-wide-rules>). The arrival rule depends on rule 6: `fromEntities: [ingress]` where the Gateway reaches the pod directly, or the Authentik server pods and nothing else where the outpost sits in front, so a request cannot skip it.
 
 Put it at sync wave `-2`, with the namespace:
 
@@ -81,7 +81,7 @@ Put it at sync wave `-2`, with the namespace:
 
 At the default wave it lands after the `Cluster` from rule 3, and a rule the `Cluster` needs in order to go Healthy can never unblock the wave it is stuck behind — see [Sync stuck on the database](<#sync-stuck-on-the-database>).
 
-The [agent chart](<https://homelab-apps.wlkr.ch/claude-agents/index.md#network-policy>) renders the session's external name rules from its values.
+The agent chart renders named destinations from its values. The [homelab agents](<https://homelab-apps.wlkr.ch/claude-agents/index.md#network-policy>) also use `toCIDRSet` for public web access because sites and redirects vary by task.
 
 ### 6\. Authentication is Authentik's, not the application's
 

@@ -1451,13 +1451,11 @@ visible.</p>
 each <code>claude-&lt;session&gt;</code> and refuses it from here; see
 <a href="../claude-agents/#configuration">Claude agents</a>.</p>
 <h3 id="5-ship-a-ciliumnetworkpolicy">5. Ship a <code>CiliumNetworkPolicy</code><a class="headerlink" href="#5-ship-a-ciliumnetworkpolicy" title="Permanent link">&para;</a></h3>
-<p>Not a plain <code>NetworkPolicy</code>, which blocks the kubelet's health probes. Every
-policy needs <code>fromEntities: [host, remote-node]</code> for those probes, one rule
-for the way users arrive, the namespace itself on both halves
-(<code>fromEndpoints: [{}]</code>, <code>toEndpoints: [{}]</code>), and every outside name as
-<code>toFQDNs</code>. No DNS rule: the platform grants every pod its
-lookups through the proxy in one cluster-wide policy, so a copy here only
-hides what the namespace adds — see
+<p>A plain <code>NetworkPolicy</code> blocks kubelet probes. Allow probes with
+<code>fromEntities: [host, remote-node]</code>, user traffic as below, and the namespace
+itself in both directions (<code>fromEndpoints: [{}]</code>, <code>toEndpoints: [{}]</code>).
+Use <code>toFQDNs</code> for named external destinations. Omit DNS rules: the platform
+already sends every pod's lookups through the proxy — see
 <a href="https://homelab.wlkr.ch/platform/security-policies/#cluster-wide-rules">Security Policies → Cluster-wide rules</a>.
 The arrival rule depends on rule
 6: <code>fromEntities: [ingress]</code> where the Gateway reaches the pod directly, or
@@ -1470,8 +1468,9 @@ so a request cannot skip it.</p>
 <p>At the default wave it lands after the <code>Cluster</code> from rule 3, and a rule the
 <code>Cluster</code> needs in order to go Healthy can never unblock the wave it is stuck
 behind — see <a href="#sync-stuck-on-the-database">Sync stuck on the database</a>.</p>
-<p>The <a href="../claude-agents/#network-policy">agent chart</a> renders the session's
-external name rules from its values.</p>
+<p>The agent chart renders named destinations from its values. The
+<a href="../claude-agents/#network-policy">homelab agents</a> also use <code>toCIDRSet</code>
+for public web access because sites and redirects vary by task.</p>
 <h3 id="6-authentication-is-authentiks-not-the-applications">6. Authentication is Authentik's, not the application's<a class="headerlink" href="#6-authentication-is-authentiks-not-the-applications" title="Permanent link">&para;</a></h3>
 <p>Which shape applies is decided by what the application supports:</p>
 <ul>
