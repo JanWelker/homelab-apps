@@ -89,12 +89,12 @@ Ship a `PodMonitor` instead of the deprecated `monitoring.enablePodMonitor`.
 Every `Cluster` gets a `backup.yaml` beside it, the
 [stanza from the platform](https://homelab.wlkr.ch/platform/cloudnative-pg/#backing-up-a-database)
 with the `Cluster`'s name and namespace filled in, and the `plugins` entry
-in the `Cluster`. Its S3 user writes only its own prefix of the bucket the
-[off-cluster copy](https://homelab.wlkr.ch/operations/backups/#off-cluster-copy)
-pulls, and is named `<namespace>.<purpose>` or the platform refuses it. So
-is a `Cluster` without the `plugins` entry, unless it carries
-`homelab.wlkr.ch/backup-exempt` with the reason. Velero's nightly snapshot
-restores only to that night; the WAL archive to any second.
+in the `Cluster`. Name its S3 user `<namespace>.<purpose>` and give it the
+matching Ceph prefix. Set `velero.io/exclude-from-backup: "true"` under
+`spec.secretTemplate.labels` on the `CephObjectStoreUser` so only its
+generated Secret is excluded. A `Cluster` without the plugin needs a
+`homelab.wlkr.ch/backup-exempt` reason. Point-in-time recovery needs Ceph;
+after cluster loss use the [nightly volumes](https://homelab.wlkr.ch/operations/backups/#backup-chain).
 
 The operator writes a `<cluster-name>-app` Secret with `username`, `password`,
 `host`, `port`, `dbname` and a ready-assembled `uri`. Consume those keys; never
