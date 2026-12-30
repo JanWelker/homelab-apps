@@ -63,9 +63,8 @@ metadata:
     argocd.argoproj.io/sync-wave: "-2"
 spec:
   description: >-
-    Default-deny egress. The namespace only; every name outside the cluster
-    is in the session's policy shipped by the agent-mooring chart, and that
-    list is the agent's reach.
+    Allow traffic within the namespace. The chart and homelab-session
+    grant additional access by workload.
   endpointSelector: {}
   egress:
     - toEndpoints:
@@ -80,18 +79,38 @@ metadata:
     argocd.argoproj.io/sync-wave: "-2"
 spec:
   description: >-
-    The chart owns external destinations. This policy adds diagnostic
-    services by namespace and pod only.
-    Inside the cluster, Prometheus, Loki, Hubble Relay, the Argo CD server
-    and OpenBao, which the session diagnoses with; the API server is in the
-    session's own policy. Argo CD through argo-grpc also needs the server
-    pod, because the Gateway checks the caller's egress against it.
+    The session and workers fetch public web pages and dependencies.
+    Separate rules admit the cluster services they use for diagnostics.
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: agent-mooring
       # The session pod and its workers, not the activator
       k8s:io.cilium.k8s.policy.serviceaccount: claude-reader
   egress:
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 0.0.0.0/8
+            - 10.0.0.0/8
+            - 100.64.0.0/10
+            - 127.0.0.0/8
+            - 169.254.0.0/16
+            - 172.16.0.0/12
+            - 192.0.0.0/24
+            - 192.0.2.0/24
+            - 192.88.99.0/24
+            - 192.168.0.0/16
+            - 198.18.0.0/15
+            - 198.51.100.0/24
+            - 203.0.113.0/24
+            - 224.0.0.0/4
+            - 240.0.0.0/4
+      toPorts:
+        - ports:
+            - port: "80"
+              protocol: TCP
+            - port: "443"
+              protocol: TCP
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: monitoring
