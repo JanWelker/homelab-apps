@@ -283,6 +283,16 @@ def test_volumes_survive_a_prune(rendered):
     strict(violations, f"{CONVENTIONS}#3-postgresql-is-always-a-cloudnativepg-cluster")
 
 
+def test_velero_skips_generated_ceph_keys(rendered):
+    exclude = "velero.io/exclude-from-backup"
+    violations = []
+    for app, user in objects(rendered, "CephObjectStoreUser"):
+        labels = user["spec"].get("secretTemplate", {}).get("labels", {})
+        if labels.get(exclude) != "true" or exclude in user["metadata"].get("labels", {}):
+            violations.append(f"{ref(app, user)}: exclude only the generated Secret from Velero")
+    strict(violations, f"{CONVENTIONS}#3-postgresql-is-always-a-cloudnativepg-cluster")
+
+
 def test_databases_follow_the_contract(rendered):
     stores = {
         (obj["metadata"]["namespace"], obj["metadata"]["name"])
