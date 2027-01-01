@@ -203,9 +203,8 @@ Deleting the directory alone orphans everything: the generated Application has n
    kubectl -n authentik exec deploy/authentik-worker -- ak shell -c \
      "from authentik.core.models import Application; print(Application.objects.filter(slug='<app>').count())"
    ```
-4. **Delete the backups**, which nothing prunes and no merge covers: the database prefix in `offsite` here, and Velero's Kopia data per [Velero → Removing a deleted workload](<https://homelab.wlkr.ch/platform/velero/#removing-a-deleted-workload>). The prefix user's keys went with the namespace, so run the [Ceph S3 access](<https://homelab.wlkr.ch/operations/backups/#ceph-s3-access>) block, which takes the keys of `offsite-reader`, the bucket's owner. List, then remove:
+4. **Delete the backups**, which nothing prunes and no merge covers: the database prefix in `offsite` here, and Velero's Kopia data per [Velero → Removing a deleted workload](<https://homelab.wlkr.ch/platform/velero/#removing-a-deleted-workload>). The prefix user's keys went with the namespace, so run the [Ceph S3 access](<https://homelab.wlkr.ch/operations/backups/#ceph-s3-access>) block, which takes the keys of `offsite-reader`, the bucket's owner. Owner deletion of another writer's objects still needs an isolated rehearsal against the deployed RGW version ([\#723](<https://github.com/JanWelker/homelab-apps/issues/723>)). Until it passes, retain the prefix; do not test permissions by deleting production backup objects. List the retained data:
 
    ```bash
    ceph_s3 s3 ls s3://offsite/<app>.db/ --recursive
-   ceph_s3 s3 rm s3://offsite/<app>.db/ --recursive
    ```

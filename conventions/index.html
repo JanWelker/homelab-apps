@@ -1739,10 +1739,13 @@ the backups are deleted by hand.</p>
    <a href="https://homelab.wlkr.ch/platform/velero/#removing-a-deleted-workload">Velero → Removing a deleted workload</a>.
    The prefix user's keys went with the namespace, so run the
    <a href="https://homelab.wlkr.ch/operations/backups/#ceph-s3-access">Ceph S3 access</a>
-   block, which takes the keys of <code>offsite-reader</code>, the bucket's owner. List,
-   then remove:</p>
+   block, which takes the keys of <code>offsite-reader</code>, the bucket's owner.
+   Owner deletion of another writer's objects still needs an isolated
+   rehearsal against the deployed RGW version
+   (<a href="https://github.com/JanWelker/homelab-apps/issues/723">#723</a>).
+   Until it passes, retain the prefix; do not test permissions by deleting
+   production backup objects. List the retained data:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>ceph_s3<span class="w"> </span>s3<span class="w"> </span>ls<span class="w"> </span>s3://offsite/&lt;app&gt;.db/<span class="w"> </span>--recursive
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>ceph_s3<span class="w"> </span>s3<span class="w"> </span>rm<span class="w"> </span>s3://offsite/&lt;app&gt;.db/<span class="w"> </span>--recursive
 </span></code></pre></div>
 </li>
 </ol>
