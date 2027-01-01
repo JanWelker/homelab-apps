@@ -9,7 +9,7 @@
 | URL | [advent.wollbi.ch](<https://advent.wollbi.ch>) — public, no login |
 | Authentication | Payload signs editors in through Authentik over OIDC, members of `wollbi-editors` only; no local accounts; `/seed` redirects to `/` |
 | Storage | A PVC for what editors upload after the seed |
-| Database | CloudNativePG `Cluster` `advent-wollbi-db` |
+| Database | CloudNativePG `Cluster` `advent-wollbi-db`, WAL-archived with a nightly base backup ([Point-in-time restore](<https://homelab.wlkr.ch/platform/cloudnative-pg/#point-in-time-restore>)) |
 | Secrets | `kv/advent-wollbi/config`, `kv/advent-wollbi/seed` and `kv/advent-wollbi/oidc` in OpenBao |
 | Files | [`advent-wollbi/`](<https://github.com/JanWelker/homelab-apps/tree/main/advent-wollbi>) |
 | Source | [JanWelker/advent.wollbi.ch](<https://github.com/JanWelker/advent.wollbi.ch>) |
@@ -20,7 +20,7 @@
 | --- | --- |
 | Plain manifests around our own image | One Next.js process with one port and one database; the site repository's README is the whole deployment contract |
 | The image tag only moves to a build of `main` | Renovate merges a new tag unread; the [provenance check](<https://homelab-apps.wlkr.ch/conventions/index.md#2-official-upstream-sources-only>) refuses one built from a pull request or a branch of the site repository |
-| The namespace enforces `restricted` | The image is distroless and runs as uid 65532, its `nonroot` user, with a read-only root filesystem; the two things it writes, the uploads and Next.js' render cache, are volumes. There is no shell in it, so `kubectl exec` is for `node -e`, not for poking around |
+| The namespace enforces `restricted` | The image is distroless and runs as its `nonroot` user, with a read-only root filesystem; the two things it writes, the uploads and Next.js' render cache, are volumes. There is no shell in it, so `kubectl exec` is for `node -e`, not for poking around |
 | `DATABASE_URL` from `advent-wollbi-db-app`, key `uri` | Payload wants one connection string and CloudNativePG assembles it; see [the contract](<https://homelab.wlkr.ch/platform/cloudnative-pg/#the-contract>) |
 | `PAYLOAD_SECRET` from OpenBao | It signs every editor session and encrypts what Payload keeps encrypted. The `PushSecret` in `secrets.yaml` writes it once, `IfNotExists`, so a rebuilt cluster reads the same value back and nobody is logged out; see [Conventions → Real secrets come from OpenBao](<https://homelab-apps.wlkr.ch/conventions/index.md#7-real-secrets-come-from-openbao>) |
 | `NEXT_PUBLIC_SERVER_URL` | The origin Payload trusts for CSRF and builds absolute URLs from. TLS ends at the Gateway, so the pod's own address is the wrong answer — see [Behind the Gateway](<https://homelab-apps.wlkr.ch/conventions/index.md#behind-the-gateway>) |
@@ -59,12 +59,12 @@ The rules in [`advent-wollbi/networkpolicy.yaml`](<https://github.com/JanWelker/
 | Rule | Why |
 | --- | --- |
 | Ingress from the namespace, from `host` and `remote-node`; egress to the namespace | The rules every policy carries: [What every policy contains](<https://homelab.wlkr.ch/platform/security-policies/#what-every-policy-contains>) |
-| Ingress on 3000 from `ingress` | The public site and `/admin`; the site is meant to be read by people Authentik has never heard of |
-| Ingress from Prometheus on 9187, `GET /metrics` only | The database's metrics. Payload exposes none |
-| Ingress from `cnpg-system` on 8000 | The operator polls the instance manager there; without the rule the `Cluster` never goes Healthy and the sync deadlocks. See [Sync stuck on the database](<https://homelab-apps.wlkr.ch/conventions/index.md#sync-stuck-on-the-database>) |
+| Ingress on the app's port from `ingress` | The public site and `/admin`; the site is meant to be read by people Authentik has never heard of |
+| Ingress from Prometheus on the exporter's port, `GET /metrics` only | The database's metrics. Payload exposes none |
+| Ingress from `cnpg-system` on the instance manager's status port | [Sync stuck on the database](<https://homelab-apps.wlkr.ch/conventions/index.md#sync-stuck-on-the-database>) |
 | Egress to the namespace | The site renders from its own database and serves its own uploads |
-| Egress from the app to `auth.k8s.wlkr.ch` on 443 and to the Authentik server pods on 9000 | The token and userinfo calls of a sign-in. The name resolves to the Gateway, `world` to Cilium, and the Gateway's Envoy then checks the pod it picks, so both halves are needed, as for [OpenCloud](<https://homelab-apps.wlkr.ch/opencloud/index.md#network-policy>) |
-| Egress from the database's pods to `kube-apiserver` | The instance manager reports its status there, and its liveness check fails otherwise; the operator's join and initdb Jobs read the `Cluster` before they start, see [Sync stuck on the database](<https://homelab-apps.wlkr.ch/conventions/index.md#sync-stuck-on-the-database>). The object store for WAL and base backups is the platform's `cnpg-backups` policy, see [CloudNativePG → Backups](<https://homelab.wlkr.ch/platform/cloudnative-pg/#backups>) |
+| Egress from the app to `auth.k8s.wlkr.ch` on 443 and to the Authentik server pods | The token and userinfo calls of a sign-in. The name resolves to the Gateway, `world` to Cilium, and the Gateway's Envoy then checks the pod it picks, so both halves are needed, as for [OpenCloud](<https://homelab-apps.wlkr.ch/opencloud/index.md#network-policy>) |
+| Egress from the database's pods to `kube-apiserver` | [Sync stuck on the database](<https://homelab-apps.wlkr.ch/conventions/index.md#sync-stuck-on-the-database>) |
 
 ### Secrets
 
@@ -99,8 +99,9 @@ The seed Job's log is the whole migration report: `{"seeded":true,...}` on the f
 >
 > **The hostname is not `k8s.wlkr.ch`**
 >
-> This site is on a second domain. It needs the `wollbi.ch` listener and certificate on the apps Gateway and `wollbi.ch` in external-dns' `domainFilters`, all in the platform repository. Without them the route exists, resolves to nothing and serves no certificate.
+> This site is on a second domain, so it needs a listener and certificate ([Gateway API](<https://homelab.wlkr.ch/platform/gateway-api/#configuration>)) and a `domainFilters` entry ([external-dns](<https://homelab.wlkr.ch/platform/external-dns/#configuration>)), all in the platform repository. Without them the route exists, resolves to nothing and serves no certificate.
 
 - **A new field needs a migration.** The Postgres adapter ignores schema push in production, so a collection change that works on a laptop does nothing here until `payload migrate:create` has been run and committed in the site repository.
 - **The uploads volume and the database restore together.** The uploads come back from a Velero night, the database from its WAL archive; restore the database to that night's backup time ([Point-in-time restore](<https://homelab.wlkr.ch/platform/cloudnative-pg/#point-in-time-restore>)), or records point at files that are gone.
+- **Deleting `kv/advent-wollbi/config` logs the editors out.** The `PushSecret` writes a new `PAYLOAD_SECRET`, which signs every editor session and encrypts what Payload keeps encrypted; the old sessions stop verifying.
 - **The site is seasonal and the cluster is not.** Nothing scales it down in January; it runs all year, which is cheaper than remembering to turn it back on in November.

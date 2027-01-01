@@ -1,6 +1,6 @@
 # Extractor admin UI
 
-Read-only pages over the [shot bridge](<https://homelab-apps.wlkr.ch/shot-bridge/index.md>)'s diagnostics: the shots recorded with the app's diagnostics switch on, their curves, merged timelines and stop legs, the uploaded logs, and the calibration runs. It has no login of its own and reads the bridge server side with the bridge's read-only token, which never reaches a browser. The source, the image and the chart live in [somuch-cloud/extractor.cafe](<https://github.com/somuch-cloud/extractor.cafe/tree/main/admin>) (private); the chart is published to `ghcr.io/somuch-cloud/charts`, per [Conventions → Official upstream sources only](<https://homelab-apps.wlkr.ch/conventions/index.md#2-official-upstream-sources-only>).
+Read-only pages over the [shot bridge](<https://homelab-apps.wlkr.ch/shot-bridge/index.md>)'s diagnostics: the shots recorded with the app's diagnostics switch on, their curves, merged timelines and stop legs, the uploaded logs, and the calibration runs. It has no login of its own and reads the bridge server side with the bridge's read-only token, which never reaches a browser. The source, the image and the chart live in [somuch-cloud/extractor.cafe](<https://github.com/somuch-cloud/extractor.cafe/tree/main/admin>) (private); the chart is published to `ghcr.io/somuch-cloud/charts`. They are the owner's own, the exception in [Conventions → Official upstream sources only](<https://homelab-apps.wlkr.ch/conventions/index.md#2-official-upstream-sources-only>).
 
 ## At a glance
 
@@ -34,7 +34,7 @@ A copy, because the `openbao-apps` store confines each namespace to its own `kv/
 
 ### Copying the read key
 
-Once before the first sync, and again whenever `kv/shot-bridge/config` is rotated. Run from the platform repository's checkout.
+Once before the first sync, and again whenever `kv/shot-bridge/config` is rotated. The `bao` commands need `kubectl` access and the operator password, not a checkout of the platform repository.
 
 1. Log in as the `operator` user, whose policy covers `kv/`; the root token no longer exists after `make bao-init`. The port-forward and the login are [Authenticating locally](<https://homelab.wlkr.ch/platform/openbao/#authenticating-locally>).
 2. Copy the property; it is alphanumeric, so it needs no JSON escaping:
@@ -68,5 +68,5 @@ The hostname answers with Authentik's login first, then the shot list.
 ## Pitfalls
 
 - **The image and chart have to be public on GHCR**, as for the bridge: the cluster has no pull secret for `ghcr.io/somuch-cloud`.
-- **A rotated bridge key is not copied for you.** `admin-read-key` in `kv/extractor-admin/config` is a hand copy of the bridge's, and nothing writes it: the `openbao-apps` store confines a `PushSecret` to its own `kv/<namespace>/`, so the bridge's namespace cannot push it here. After a [rotation](<https://homelab.wlkr.ch/platform/openbao/#rotating-a-credential>) of `kv/shot-bridge/config` the UI answers 401 or 403 until the key is [copied again](<#copying-the-read-key>); the same two codes with no rotation mean the bridge's `admin.enabled` is off.
+- **A rotated bridge key is not copied for you.** `admin-read-key` in `kv/extractor-admin/config` is the hand copy described under [Secrets](<#secrets>), and nothing refreshes it. After a [rotation](<https://homelab.wlkr.ch/platform/openbao/#rotating-a-credential>) of `kv/shot-bridge/config` the UI answers 401 or 403 until the key is [copied again](<#copying-the-read-key>); the same two codes with no rotation mean the bridge's `admin.enabled` is off.
 - **Only shots recorded with diagnostics on appear.** The token cannot list the other shots, by design.

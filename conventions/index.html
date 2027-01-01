@@ -1357,9 +1357,11 @@
 <h1 id="conventions">Conventions<a class="headerlink" href="#conventions" title="Permanent link">&para;</a></h1>
 <p>Rules every directory in this repository follows, each with its reason.
 <a href="https://homelab.wlkr.ch/development/add-workload/">Adding a Workload</a> in the
-platform documentation has the templates. <code>tests/test_conventions.py</code> holds
-the render to them on every pull request, and the platform's admission
-policies judge it in the same <code>Server Dry Run</code> workflow.</p>
+platform documentation has the step-by-step; an existing application
+directory is the template. <code>tests/test_conventions.py</code> holds the render to
+the rules it can check on every pull request, each failure naming its rule;
+review holds the rest. The platform's admission policies judge the render in
+the same <code>Server Dry Run</code> workflow.</p>
 <h2 id="structure">Structure<a class="headerlink" href="#structure" title="Permanent link">&para;</a></h2>
 <p>One directory per application, named after it, containing exactly one
 <code>application.yaml</code> — a complete ArgoCD <code>Application</code>, not a fragment. The <code>apps</code>
@@ -1389,7 +1391,7 @@ none, so it is plain manifests around the official
 needs the <code>apps</code> project's <code>sourceRepos</code> and the repo-server's egress policy
 extended in the platform first, or the Application reads <code>ComparisonError</code>
 (<a href="https://homelab.wlkr.ch/platform/argocd/#projects">Projects</a>).</p>
-<p>The repository owner's own chart wrapping their own image is allowed, as with the Flowscape images and the <code>agent-mooring</code> chart.</p>
+<p>The repository owner's own charts and images are allowed, including those published from <code>somuch-cloud/extractor.cafe</code>, as with the Flowscape images and the <code>agent-mooring</code> chart.</p>
 <p>Pin every version. No <code>latest</code>, no floating tags. Renovate moves them; release
 age and schedule come from the shared preset <code>renovate.json</code> extends
 (<code>github&gt;JanWelker/renovate-config</code>), which a fork inherits unless it replaces
@@ -1453,7 +1455,8 @@ each <code>claude-&lt;session&gt;</code> and refuses it from here; see
 <h3 id="5-ship-a-ciliumnetworkpolicy">5. Ship a <code>CiliumNetworkPolicy</code><a class="headerlink" href="#5-ship-a-ciliumnetworkpolicy" title="Permanent link">&para;</a></h3>
 <p>A plain <code>NetworkPolicy</code> blocks kubelet probes. Allow probes with
 <code>fromEntities: [host, remote-node]</code>, user traffic as below, and the namespace
-itself in both directions (<code>fromEndpoints: [{}]</code>, <code>toEndpoints: [{}]</code>).
+itself in both directions (<code>fromEndpoints: [{}]</code>, <code>toEndpoints: [{}]</code>), as
+two policies named exactly <code>default-ingress</code> and <code>default-egress</code>.
 Use <code>toFQDNs</code> for named external destinations. Omit DNS rules: the platform
 already sends every pod's lookups through the proxy — see
 <a href="https://homelab.wlkr.ch/platform/security-policies/#cluster-wide-rules">Security Policies → Cluster-wide rules</a>.
@@ -1490,10 +1493,9 @@ for public web access because sites and redirects vary by task.</p>
 blueprint has full access to Authentik; see
 <a href="https://homelab.wlkr.ch/platform/authentik/#where-a-blueprint-lives">Authentik → Where a blueprint lives</a>.
 The client credentials are generated here, by the generator and <code>PushSecret</code>
-in the application's <code>secrets.yaml</code> (rule 7), and read on Authentik's side by
-an <code>ExternalSecret</code> there, where the outpost's provider list and any
-<code>referencegrant.yaml</code> entry also live, so going behind SSO is deliberately two
-pull requests.</p>
+in the application's <code>secrets.yaml</code> (rule 7), so going behind SSO is
+deliberately two pull requests; the platform side is
+<a href="https://homelab.wlkr.ch/platform/authentik/#adding-an-application">Authentik → Adding an application</a>.</p>
 <p>Because blueprint discovery is asynchronous, anything that configures itself
 against the provider must tolerate it not existing yet: fail soft and log.
 Watch for SSRF guards, too: <code>auth.k8s.wlkr.ch</code> resolves to a private address,
@@ -1546,7 +1548,7 @@ repositories diff and apply the same way.</p>
 <h3 id="9-pods">9. Pods<a class="headerlink" href="#9-pods" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>No CPU limit</strong>, as on the
-  <a href="https://homelab.wlkr.ch/platform/#components">platform</a>: a limit throttles
+  <a href="https://homelab.wlkr.ch/platform/#resource-sizing">platform</a>: a limit throttles
   the pod even on an idle node, and the request already ranks it under
   contention.</li>
 <li><strong><code>automountServiceAccountToken: false</code></strong>, on the pod or its
@@ -1556,6 +1558,9 @@ repositories diff and apply the same way.</p>
 <li><strong>A Job sets <code>activeDeadlineSeconds</code> and <code>ttlSecondsAfterFinished</code></strong>: a
   hung run otherwise holds its sync or skips the CronJob's next run, and a
   failed Job keeps <code>KubeJobFailed</code> firing after later runs succeed.</li>
+<li><strong>A Deployment lowers <code>revisionHistoryLimit</code></strong> below the default:
+  superseded ReplicaSets keep their Trivy config-audit reports until garbage
+  collection, so fewer kept means fewer stale findings.</li>
 </ul>
 <h2 id="what-you-do-not-have-to-write">What you do not have to write<a class="headerlink" href="#what-you-do-not-have-to-write" title="Permanent link">&para;</a></h2>
 <p>The platform handles all of this; adding your own is the usual mistake:</p>
@@ -1633,7 +1638,7 @@ away, which covers less than you might expect:</p>
 </tbody>
 </table>
 <p>A route that leaves either out reports <code>OutOfSync</code> forever while working
-fine. <code>sectionName</code> on the <code>parentRefs</code> entry picks the listener, and a
+fine. Every <code>parentRefs</code> entry also names a <code>sectionName</code>, which picks the listener, and a
 listener pins one hostname pattern, so the wollbi sites name their own; the
 table is <a href="https://homelab.wlkr.ch/platform/gateway-api/#configuration">Gateway API → Configuration</a>.</p>
 <p>Every route, on either Gateway, also carries a <code>ResponseHeaderModifier</code> that sets
@@ -1696,7 +1701,8 @@ The next sync applies the policy first and the <code>Cluster</code> goes Healthy
 <h2 id="removing-an-application">Removing an application<a class="headerlink" href="#removing-an-application" title="Permanent link">&para;</a></h2>
 <p>Deleting the directory alone orphans everything: the generated Application has
 no resources finalizer, and Argo CD reads <code>Prune=false</code> off the live
-Namespace. Removal takes three merges, each synced before the next.</p>
+Namespace. Removal takes three merges, each synced before the next, then
+the backups are deleted by hand.</p>
 <ol>
 <li>
 <p><strong>Cascade.</strong> Add the finalizer to <code>application.yaml</code> and drop <code>Prune=false</code>
@@ -1718,19 +1724,25 @@ Namespace. Removal takes three merges, each synced before the next.</p>
 <p><strong>Remove the platform side</strong> in <code>homelab</code>: the Authentik provider and
    application turn <code>state: absent</code>, and the outpost entry, the
    <code>ReferenceGrant</code> namespace, the outpost's egress rule, the OpenBao paths and
-   any Tetragon or Trivy exception written for the application go. A later PR
-   drops the <code>state: absent</code> entries once Authentik no longer has the objects.</p>
+   any Tetragon or Trivy exception written for the application go, and its
+   namespace leaves the <code>openbao-apps</code> list in
+   <code>payload/platform/openbao/cluster-secret-store.yaml</code>, after which the
+   operator runs <code>make bao-policies</code>. A later PR drops the <code>state: absent</code>
+   entries once Authentik no longer has the objects.</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>kubectl<span class="w"> </span>-n<span class="w"> </span>authentik<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>deploy/authentik-worker<span class="w"> </span>--<span class="w"> </span>ak<span class="w"> </span>shell<span class="w"> </span>-c<span class="w"> </span><span class="se">\</span>
 </span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">  </span><span class="s2">"from authentik.core.models import Application; print(Application.objects.filter(slug='&lt;app&gt;').count())"</span>
 </span></code></pre></div>
 </li>
 <li>
-<p><strong>Delete the backups</strong>, which nothing prunes: the database prefix in
-   <code>offsite</code> here, and Velero's Kopia data per
+<p><strong>Delete the backups</strong>, which nothing prunes and no merge covers: the
+   database prefix in <code>offsite</code> here, and Velero's Kopia data per
    <a href="https://homelab.wlkr.ch/platform/velero/#removing-a-deleted-workload">Velero → Removing a deleted workload</a>.
-   The prefix user's keys went with the namespace, so use the bucket owner's,
-   <code>rook-ceph-object-user-object-store-offsite-reader</code> in <code>rook-ceph</code>.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>aws<span class="w"> </span>s3<span class="w"> </span>rm<span class="w"> </span>s3://offsite/&lt;app&gt;.db/<span class="w"> </span>--recursive
+   The prefix user's keys went with the namespace, so run the
+   <a href="https://homelab.wlkr.ch/operations/backups/#ceph-s3-access">Ceph S3 access</a>
+   block, which takes the keys of <code>offsite-reader</code>, the bucket's owner. List,
+   then remove:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>ceph_s3<span class="w"> </span>s3<span class="w"> </span>ls<span class="w"> </span>s3://offsite/&lt;app&gt;.db/<span class="w"> </span>--recursive
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>ceph_s3<span class="w"> </span>s3<span class="w"> </span>rm<span class="w"> </span>s3://offsite/&lt;app&gt;.db/<span class="w"> </span>--recursive
 </span></code></pre></div>
 </li>
 </ol>

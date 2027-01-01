@@ -1313,8 +1313,8 @@ is plain manifests around the official image, per
 <td>The default lets every user create an organization and invite any address into it. To create one, set your own address here for as long as it takes, then set it back; existing organizations are unaffected. The value is in a public manifest, which is why no address stays in it</td>
 </tr>
 <tr>
-<td><code>ORG_EVENTS_ENABLED</code>, <code>EVENTS_DAYS_RETAIN=365</code></td>
-<td>An organization's event log, off by default, records who read, changed or shared an item of a shared vault; without the retention the cleanup job never runs</td>
+<td><code>ORG_EVENTS_ENABLED</code>, <code>EVENTS_DAYS_RETAIN</code></td>
+<td>An organization's event log, off by default, records who read, changed or shared an item of a shared vault; without a retention the cleanup job never runs</td>
 </tr>
 <tr>
 <td>No <code>ADMIN_TOKEN</code></td>
@@ -1378,7 +1378,7 @@ can reset it, and a forgotten one loses that vault.</p>
 </tr>
 <tr>
 <td>A logged-in client</td>
-<td>Nothing until the user is deactivated. Authentik checks the group only at login; the refresh token lasts 30 days, is renewed at every use and outlives the Authentik session</td>
+<td>Nothing until the user is deactivated. Authentik checks the group only at login; the refresh token is long-lived, is renewed at every use and outlives the Authentik session</td>
 </tr>
 <tr>
 <td>A personal API key, under <strong>Settings &rarr; Security &rarr; Keys</strong></td>
@@ -1391,17 +1391,31 @@ can reset it, and a forgotten one loses that vault.</p>
 <p>The vault items are in the database: WAL and nightly base backups to its
 prefix of <code>offsite</code>, per
 <a href="../conventions/#3-postgresql-is-always-a-cloudnativepg-cluster">Conventions → PostgreSQL</a>.
-The PVC holds attachments, Sends and <code>rsa_key.pem</code>; Velero snapshots it
-nightly. Losing the key only logs every client out; a copy of it in the
+The PVC holds attachments, Sends and <code>rsa_key.pem</code>; a PVC's backup is in
+<a href="../conventions/#what-you-do-not-have-to-write">What you do not have to write</a>. Losing the key only logs every client out; a copy of it in the
 wrong hands, together with the database, signs a session for any account.</p>
 <p>The database backups are not encrypted in the bucket
 (<a href="https://homelab.wlkr.ch/platform/cloudnative-pg/#backups">why</a>). Each
 vault in them is, under its master password, so that password is what stands
 between a leaked backup and the logins: see <a href="#usage">Usage</a>.</p>
 <h3 id="secrets">Secrets<a class="headerlink" href="#secrets" title="Permanent link">&para;</a></h3>
-<p><code>kv/vaultwarden/oidc</code> holds the client secret, written once by the
-<code>PushSecret</code> in <code>secrets.yaml</code> and read by Authentik through its own
-<code>ExternalSecret</code>. The client ID is <code>vaultwarden</code>, in clear on both sides.</p>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Keys</th>
+<th>Written by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>kv/vaultwarden/oidc</code></td>
+<td><code>client-secret</code></td>
+<td>The <code>PushSecret</code> in <code>secrets.yaml</code>, once; Authentik reads it through its own <code>ExternalSecret</code></td>
+</tr>
+</tbody>
+</table>
+<p>The client ID is <code>vaultwarden</code>, in clear on both sides.</p>
 <h3 id="network-policy">Network policy<a class="headerlink" href="#network-policy" title="Permanent link">&para;</a></h3>
 <p>The rules in <code>vaultwarden/networkpolicy.yaml</code>. The shape is
 <a href="../conventions/#5-ship-a-ciliumnetworkpolicy">Conventions → Ship a <code>CiliumNetworkPolicy</code></a>.</p>
@@ -1418,19 +1432,19 @@ between a leaked backup and the logins: see <a href="#usage">Usage</a>.</p>
 <td><a href="https://homelab.wlkr.ch/platform/security-policies/#what-every-policy-contains">Shared rules</a> preserve database access</td>
 </tr>
 <tr>
-<td>Gateway on 8080; deny local pod callers</td>
+<td>Gateway on the app's port; deny local pod callers</td>
 <td>Protect forwarded IPs, including live sync</td>
 </tr>
 <tr>
-<td>Ingress from Prometheus on 9187, <code>GET /metrics</code> only</td>
+<td>Ingress from Prometheus on the exporter's port, <code>GET /metrics</code> only</td>
 <td>The database's metrics; Vaultwarden exposes none</td>
 </tr>
 <tr>
-<td>Ingress from <code>cnpg-system</code> on 8000</td>
+<td>Ingress from <code>cnpg-system</code> on the instance manager's status port</td>
 <td><a href="../conventions/#sync-stuck-on-the-database">Sync stuck on the database</a></td>
 </tr>
 <tr>
-<td>Egress from the server to the Authentik server pods on 9000 and to <code>auth.k8s.wlkr.ch</code> on 443</td>
+<td>Egress from the server to the Authentik server pods and to <code>auth.k8s.wlkr.ch</code> on 443</td>
 <td>Discovery, keys and the token endpoint; both halves for the reason in <a href="../opencloud/#network-policy">OpenCloud → Network policy</a></td>
 </tr>
 <tr>
@@ -1481,32 +1495,17 @@ see the table in <a href="#oidc">OIDC</a>.</p>
 <p>The pod is <code>Running</code>, the <code>Cluster</code> is healthy, the <code>PushSecret</code> and the
 <code>ExternalSecret</code> are <code>Ready</code>, and <code>/alive</code> prints a timestamp.</p>
 <h2 id="pitfalls">Pitfalls<a class="headerlink" href="#pitfalls" title="Permanent link">&para;</a></h2>
-<table>
-<thead>
-<tr>
-<th>Symptom</th>
-<th>Cause</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>Failed to discover OpenID provider</code> in the log</td>
-<td><code>SSO_AUTHORITY</code> lacks the trailing <code>/</code>, or the egress rules to Authentik are missing</td>
-</tr>
-<tr>
-<td>Authentik logs the user in, Vaultwarden refuses the sign-up as unverified</td>
-<td>The <code>vaultwarden</code> scope is missing from <code>SSO_SCOPES</code> or from the provider's mappings</td>
-</tr>
-<tr>
-<td>Authentik answers "Permission denied"</td>
-<td>The user is not in <code>vaultwarden-users</code></td>
-</tr>
-<tr>
-<td>A new device cannot log in, logged-in ones still unlock</td>
-<td>Authentik is down; unlocking uses only the master password</td>
-</tr>
-</tbody>
-</table>
+<ul>
+<li><strong><code>Failed to discover OpenID provider</code> in the log.</strong> <code>SSO_AUTHORITY</code> lacks
+  the trailing <code>/</code>, or the egress rules to Authentik are missing.</li>
+<li><strong>Authentik logs the user in, Vaultwarden refuses the sign-up as
+  unverified.</strong> The <code>vaultwarden</code> scope is missing from <code>SSO_SCOPES</code> or from
+  the provider's mappings.</li>
+<li><strong>Authentik answers "Permission denied".</strong> The user is not in
+  <code>vaultwarden-users</code>.</li>
+<li><strong>A new device cannot log in, logged-in ones still unlock.</strong> Authentik is
+  down; unlocking uses only the master password.</li>
+</ul>
 
 
 

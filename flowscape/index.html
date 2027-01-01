@@ -1162,7 +1162,7 @@ image, per
 </tr>
 <tr>
 <td>Storage</td>
-<td>None. Five minutes of counters in memory, rebuilt from Relay on every start</td>
+<td>None. A rolling window of counters in memory, rebuilt from Relay on every start</td>
 </tr>
 <tr>
 <td>Database</td>
@@ -1193,15 +1193,15 @@ image, per
 </tr>
 <tr>
 <td>The namespace enforces <code>restricted</code></td>
-<td>The image is distroless, runs as uid 65532, writes nothing and needs no capability, so the strictest profile costs nothing</td>
+<td>The image is distroless, runs as a non-root user, writes nothing and needs no capability, so the strictest profile costs nothing</td>
 </tr>
 <tr>
 <td><code>automountServiceAccountToken: false</code></td>
 <td>The flow metadata already carries namespace, workload, identity, ports and verdict; the app never talks to the API server, so it holds no token</td>
 </tr>
 <tr>
-<td><code>HUBBLE_RELAY_ADDR</code> on the Service port</td>
-<td>Relay's Service maps 80 to the pod's 4245 and serves plaintext: the Cilium chart enables TLS only on the agent leg by default. The network policy names the pod port because policy sees the backend, not the Service</td>
+<td><code>HUBBLE_RELAY_ADDR</code> on Relay's Service port, plaintext</td>
+<td>The app dials the Service, and the Cilium default leaves Relay's own leg without TLS, see <a href="https://homelab.wlkr.ch/platform/cilium/">Cilium</a>. The network policy names the pod port because policy sees the backend, not the Service</td>
 </tr>
 <tr>
 <td><code>ALLOWED_ORIGINS</code> is the hostname</td>
@@ -1210,10 +1210,6 @@ image, per
 <tr>
 <td>Readiness ignores the Relay connection</td>
 <td>The outpost turns a failing readiness probe into a 502 on the whole site. A Relay outage shows as a red status pill in the UI and <code>flowscape_relay_connected 0</code> in Prometheus instead, so the page stays up to say what is wrong</td>
-</tr>
-<tr>
-<td><code>revisionHistoryLimit: 2</code></td>
-<td>Superseded ReplicaSets keep their Trivy config-audit reports until garbage collection; the default keeps ten</td>
 </tr>
 <tr>
 <td><code>HTTPRoute</code> targets <code>authentik-server</code>, not the app</td>
@@ -1235,15 +1231,15 @@ rollout and debugging are in
 </thead>
 <tbody>
 <tr>
-<td>Ingress on 8080 from the Authentik server pods only, with an L7 <code>http</code> rule</td>
+<td>Ingress on the app's port from the Authentik server pods only, with an L7 <code>http</code> rule</td>
 <td>The outpost is the only path to the UI, and the WebSocket upgrade passes the proxy. No <code>fromEntities: ingress</code>, so a request straight from the Gateway cannot skip the login</td>
 </tr>
 <tr>
-<td>Ingress from Prometheus on 8080, <code>GET /metrics</code> only</td>
+<td>Ingress from Prometheus on the app's port, <code>GET /metrics</code> only</td>
 <td>The metrics share the port with the UI; the path match keeps the scraper away from <code>/api</code> and <code>/ws</code></td>
 </tr>
 <tr>
-<td>Egress to <code>hubble-relay</code> in <code>kube-system</code> on 4245</td>
+<td>Egress to <code>hubble-relay</code> in <code>kube-system</code> on the pod's port</td>
 <td>The one thing the app dials. The matching ingress rule on Relay's own policy lives in the platform repository, so reading every flow in the cluster is deliberately a change on both sides</td>
 </tr>
 <tr>
@@ -1299,7 +1295,7 @@ rollout and debugging are in
 </tr>
 <tr>
 <td>Window slider</td>
-<td>10 s to 5 min; rates and the sparkline follow</td>
+<td>Sets the window the rates and the sparkline cover</td>
 </tr>
 <tr>
 <td><code>space</code>, <code>f</code>, <code>Esc</code></td>
@@ -1336,7 +1332,7 @@ stay above zero.</p>
 </div>
 <ul>
 <li><strong>It is live, not history.</strong> Relay's buffer is minutes deep and the app
-  keeps five minutes; the record of what a policy refused last week is in
+  keeps only a short window; the record of what a policy refused last week is in
   Loki, via the Hubble export the platform tails.</li>
 <li><strong>The status pill, not the pod, reports a Relay outage.</strong> Readiness stays
   green on purpose (see Configuration), so <code>kubectl get pods</code> looks fine

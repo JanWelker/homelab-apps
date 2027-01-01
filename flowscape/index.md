@@ -10,7 +10,7 @@
 | --- | --- |
 | URL | [flowscape.k8s.wlkr.ch](<https://flowscape.k8s.wlkr.ch>); a [live demo](<https://janwelker.github.io/flowscape/>) with a synthetic cluster runs in the browser |
 | Authentication | Authentik proxy outpost; the app has none of its own |
-| Storage | None. Five minutes of counters in memory, rebuilt from Relay on every start |
+| Storage | None. A rolling window of counters in memory, rebuilt from Relay on every start |
 | Database | None |
 | Reads | Hubble Relay in `kube-system`, plaintext gRPC on the pod port |
 | Files | [`flowscape/`](<https://github.com/JanWelker/homelab-apps/tree/main/flowscape>) |
@@ -20,12 +20,11 @@
 | Setting | Why |
 | --- | --- |
 | Plain manifests, no chart | One stateless process with one port; the [application repository](<https://github.com/JanWelker/flowscape/blob/main/deploy/README.md>) lists what any deployment needs, and that is all there is |
-| The namespace enforces `restricted` | The image is distroless, runs as uid 65532, writes nothing and needs no capability, so the strictest profile costs nothing |
+| The namespace enforces `restricted` | The image is distroless, runs as a non-root user, writes nothing and needs no capability, so the strictest profile costs nothing |
 | `automountServiceAccountToken: false` | The flow metadata already carries namespace, workload, identity, ports and verdict; the app never talks to the API server, so it holds no token |
-| `HUBBLE_RELAY_ADDR` on the Service port | Relay's Service maps 80 to the pod's 4245 and serves plaintext: the Cilium chart enables TLS only on the agent leg by default. The network policy names the pod port because policy sees the backend, not the Service |
+| `HUBBLE_RELAY_ADDR` on Relay's Service port, plaintext | The app dials the Service, and the Cilium default leaves Relay's own leg without TLS, see [Cilium](<https://homelab.wlkr.ch/platform/cilium/>). The network policy names the pod port because policy sees the backend, not the Service |
 | `ALLOWED_ORIGINS` is the hostname | The WebSocket accepts only browsers that loaded the page from `flowscape.k8s.wlkr.ch`; anything else is refused before the socket opens |
 | Readiness ignores the Relay connection | The outpost turns a failing readiness probe into a 502 on the whole site. A Relay outage shows as a red status pill in the UI and `flowscape_relay_connected 0` in Prometheus instead, so the page stays up to say what is wrong |
-| `revisionHistoryLimit: 2` | Superseded ReplicaSets keep their Trivy config-audit reports until garbage collection; the default keeps ten |
 | `HTTPRoute` targets `authentik-server`, not the app | Every flow in the cluster, with pod names, ports and request paths, is visible in the UI; the outpost authenticates before the request reaches it. The cross-namespace `backendRef` works only because the platform's `referencegrant.yaml` names this namespace. Pointing the route at the Service instead silently removes the whole authentication layer, so it deserves a second look in review |
 
 ### Network policy
@@ -34,9 +33,9 @@ Every rule in `flowscape/networkpolicy.yaml`, and why it is there. The shape is 
 
 | Rule | Why |
 | --- | --- |
-| Ingress on 8080 from the Authentik server pods only, with an L7 `http` rule | The outpost is the only path to the UI, and the WebSocket upgrade passes the proxy. No `fromEntities: ingress`, so a request straight from the Gateway cannot skip the login |
-| Ingress from Prometheus on 8080, `GET /metrics` only | The metrics share the port with the UI; the path match keeps the scraper away from `/api` and `/ws` |
-| Egress to `hubble-relay` in `kube-system` on 4245 | The one thing the app dials. The matching ingress rule on Relay's own policy lives in the platform repository, so reading every flow in the cluster is deliberately a change on both sides |
+| Ingress on the app's port from the Authentik server pods only, with an L7 `http` rule | The outpost is the only path to the UI, and the WebSocket upgrade passes the proxy. No `fromEntities: ingress`, so a request straight from the Gateway cannot skip the login |
+| Ingress from Prometheus on the app's port, `GET /metrics` only | The metrics share the port with the UI; the path match keeps the scraper away from `/api` and `/ws` |
+| Egress to `hubble-relay` in `kube-system` on the pod's port | The one thing the app dials. The matching ingress rule on Relay's own policy lives in the platform repository, so reading every flow in the cluster is deliberately a change on both sides |
 | No `toFQDNs`, no `kube-apiserver` | Nothing outside the cluster and no API access are needed; the absence is the point |
 
 ## Usage
@@ -52,7 +51,7 @@ Every rule in `flowscape/networkpolicy.yaml`, and why it is there. The shape is 
 | Node chips | Hover to highlight the workloads on that machine, click to hide them; a red dot marks a node Hubble Relay cannot reach |
 | Namespace chips | Hide a namespace; alt-click shows only that one |
 | Verdict and protocol chips | Hide arcs and sparks of that kind |
-| Window slider | 10 s to 5 min; rates and the sparkline follow |
+| Window slider | Sets the window the rates and the sparkline cover |
 | `space`, `f`, `Esc` | Pause or resume, fit the map, close the current menu or view |
 
 `world` is split by the name the Hubble DNS proxy resolved, so an arc to `github.com` and one to `smtp.mailbox.org` are distinct. `kube-apiserver` and `ingress` sit at the edges of the map. The Gateway's Envoy is `ingress`, which is why user traffic arrives from there. Workloads stay on the `unplaced` deck until a reporting agent identifies their node. The `host` and `remote-node` identities resolve to a machine once a flow there has shown its address as `host`.
@@ -79,6 +78,6 @@ The image is distroless, so there is no shell to `exec` into, and the route answ
 >
 > With `policyAuditMode` on, a policy that would deny a flow logs an `AUDIT` verdict and lets it through. Amber arcs are exactly the conversations that break the day audit mode is switched off — see [Security Policies → Rollout](<https://homelab.wlkr.ch/platform/security-policies/#rollout>). Red arcs are real drops.
 
-- **It is live, not history.** Relay's buffer is minutes deep and the app keeps five minutes; the record of what a policy refused last week is in Loki, via the Hubble export the platform tails.
+- **It is live, not history.** Relay's buffer is minutes deep and the app keeps only a short window; the record of what a policy refused last week is in Loki, via the Hubble export the platform tails.
 - **The status pill, not the pod, reports a Relay outage.** Readiness stays green on purpose (see Configuration), so `kubectl get pods` looks fine while the scene is empty. Check `/api/status` or the metric.
 - **Sparks are a sample.** The server sends at most 200 flow events per second per browser and the browser adds synthetic ones in proportion to the rate; the counters in the panel are exact, the particles are not.

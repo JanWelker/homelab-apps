@@ -1239,7 +1239,7 @@ image, per
 </tr>
 <tr>
 <td>The namespace enforces <code>restricted</code></td>
-<td>The image runs as uid 65532, writes nothing and needs no capability; CloudNativePG's pods declare restricted-compliant contexts of their own</td>
+<td>The image runs as a non-root user, writes nothing and needs no capability; CloudNativePG's pods declare restricted-compliant contexts of their own</td>
 </tr>
 <tr>
 <td>One replica, the default <code>RollingUpdate</code></td>
@@ -1273,10 +1273,6 @@ image, per
 <td><code>HTTPRoute</code> matches <code>/v1</code> only</td>
 <td>The app serves its API, its probes and <code>/metrics</code> on one port; the browser calls only <code>/v1/vapid</code> and <code>/v1/schedules</code> (<code>src/lib/push/api.ts</code> in the app repository), and the counters describe usage that is nobody else's business</td>
 </tr>
-<tr>
-<td><code>revisionHistoryLimit: 2</code></td>
-<td>Superseded ReplicaSets keep their Trivy config-audit reports until garbage collection; the default keeps ten</td>
-</tr>
 </tbody>
 </table>
 <h3 id="state">State<a class="headerlink" href="#state" title="Permanent link">&para;</a></h3>
@@ -1292,7 +1288,7 @@ image, per
 <tr>
 <td>Push subscriptions and the reminders queued for them</td>
 <td>PostgreSQL, via CloudNativePG</td>
-<td>Only by every phone tapping <strong>Remind me</strong> again; a lost database means one missed bake, not a lost account</td>
+<td>From its WAL archive, to any point inside its retention window (<a href="https://homelab.wlkr.ch/platform/cloudnative-pg/#point-in-time-restore">Point-in-time restore</a>); a phone re-subscribes by tapping <strong>Remind me</strong> again</td>
 </tr>
 <tr>
 <td>The VAPID private key</td>
@@ -1317,16 +1313,16 @@ is <a href="../conventions/#5-ship-a-ciliumnetworkpolicy">Conventions → Ship a
 <td><a href="https://homelab.wlkr.ch/platform/security-policies/#what-every-policy-contains">Shared rules</a> keep database traffic working</td>
 </tr>
 <tr>
-<td>Gateway on 8080; deny local pod callers</td>
+<td>Gateway on the app's port; deny local pod callers</td>
 <td>Only the proxy supplies client IPs</td>
 </tr>
 <tr>
-<td>Ingress from Prometheus on 8080 and 9187, <code>GET /metrics</code> only</td>
+<td>Ingress from Prometheus on the app's and the exporter's ports, <code>GET /metrics</code> only</td>
 <td>The app's counters and the database's exporter</td>
 </tr>
 <tr>
-<td>Ingress from <code>cnpg-system</code> on 8000</td>
-<td>The operator reads the instance manager's status</td>
+<td>Ingress from <code>cnpg-system</code> on the instance manager's status port</td>
+<td><a href="../conventions/#sync-stuck-on-the-database">Sync stuck on the database</a></td>
 </tr>
 <tr>
 <td>Egress to the four push-service names on 443</td>
@@ -1334,14 +1330,28 @@ is <a href="../conventions/#5-ship-a-ciliumnetworkpolicy">Conventions → Ship a
 </tr>
 <tr>
 <td>The instance pods reach <code>kube-apiserver</code></td>
-<td>The CloudNativePG instance manager reports its status there. The object store for WAL and base backups is the platform's <code>cnpg-backups</code> policy, see <a href="https://homelab.wlkr.ch/platform/cloudnative-pg/#backups">CloudNativePG → Backups</a></td>
+<td><a href="../conventions/#sync-stuck-on-the-database">Sync stuck on the database</a></td>
 </tr>
 </tbody>
 </table>
 <h3 id="secrets">Secrets<a class="headerlink" href="#secrets" title="Permanent link">&para;</a></h3>
-<p><code>kv/kneadtime/config</code> holds one key, <code>vapid-private-key</code>, written by <code>make
-bao-secrets</code> in the platform repository. Overwriting it is gated behind a
-typed confirmation there: the push services answer 401 or 403 for every
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Keys</th>
+<th>Written by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>kv/kneadtime/config</code></td>
+<td><code>vapid-private-key</code></td>
+<td><code>make bao-secrets</code> in the platform repository</td>
+</tr>
+</tbody>
+</table>
+<p>Overwriting it is gated behind a typed confirmation there: the push services answer 401 or 403 for every
 subscription taken with the old key, the service deletes them, and every phone
 has to opt in again.</p>
 <h2 id="usage">Usage<a class="headerlink" href="#usage" title="Permanent link">&para;</a></h2>

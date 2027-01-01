@@ -27,20 +27,20 @@ The chart values in `application.yaml` that are not defaults:
 | `DT_TELEMETRY_SUBMISSION_DEFAULT_ENABLED: "false"` | No phone-home. The property seeds the setting once, so it has to be off before the first start; the egress policy would drop the request anyway |
 | `DT_OIDC_*` and the frontend's `OIDC_*` | Both halves must name the same issuer and client ID; the API server validates the ID token the browser obtained. `preferred_username` is Authentik's username claim, which is safe only while users cannot change it (see [Conventions → Authentication](<https://homelab-apps.wlkr.ch/conventions/index.md#6-authentication-is-authentiks-not-the-applications>)); Dependency-Track also stores each account's first `sub` and refuses a later login under another, so a rename could only claim an account that has never logged in. `groups` arrives with the `profile` scope, so team membership follows Authentik's groups. See [OIDC](<#oidc>) |
 | `apiServer.web.resources`, below upstream's advice | The JVM sizes its heap from the limit, and upstream's production advice is for a far larger portfolio than this cluster's |
-| `dependency-track-db` resources and parameters | The largest database here, holding the vulnerability data; the request is the measured median and the limit 2.5x the peak, per the [platform rule](<https://homelab.wlkr.ch/platform/#components>). The parameters are upstream's [tuning recommendations](<https://dependencytrack.github.io/docs/next/reference/configuration/database/#tuning-parameters>) without a size-dependent trade-off |
+| `dependency-track-db` resources and parameters | The largest database here, holding the vulnerability data; the request is the measured median and the limit 2.5x the peak, per the [platform rule](<https://homelab.wlkr.ch/platform/#resource-sizing>). The parameters are upstream's [tuning recommendations](<https://dependencytrack.github.io/docs/next/reference/configuration/database/#tuning-parameters>) without a size-dependent trade-off |
 | `serviceMonitor.namespace: dependency-track` | The chart defaults to the `monitoring` namespace, which the `apps` project may not write to. Prometheus reads it from here like every other application's |
-| `httpRoute.enabled: false`; `httproute.yaml` on `infra-gateway`, not `apps-gateway` | The whole vulnerability portfolio sits behind one login, so it is not on the Internet; the upload job uses the Service, and only `apps-gateway` gets a public DNS record. Our route replaces the chart's, which takes no header filters, and sends `/api` to the API server and everything else to the frontend on one hostname, so the frontend's `API_BASE_URL` stays empty and the browser uses relative URLs |
+| `httpRoute.enabled: false`; `httproute.yaml` on `infra-gateway`, not `apps-gateway` | The whole vulnerability portfolio sits behind one login, so it is not on the Internet; the upload job uses the Service, and [only `apps-gateway` is published](<https://homelab-apps.wlkr.ch/conventions/index.md#what-you-do-not-have-to-write>). Our route replaces the chart's, which takes no header filters, and sends `/api` to the API server and everything else to the frontend on one hostname, so the frontend's `API_BASE_URL` stays empty and the browser uses relative URLs |
 | `apiServer.image.tag` and `frontend.image.tag` pinned by digest, though the chart derives both from its `appVersion` | A tag re-pushed upstream would otherwise change what runs without a commit, and Renovate sees a rebuild only through a digest. The chart and the two pins are one Renovate group, so a chart bump cannot leave a pod on the previous release. |
-| `revisionHistoryLimit: 2` on both Deployments | Superseded ReplicaSets keep their Trivy config-audit reports until garbage collection; the chart keeps five |
 
 ### Network policy
 
-Every rule in `dependency-track/networkpolicy.yaml`, and why it is there. The shape is [Conventions → Ship a `CiliumNetworkPolicy`](<https://homelab-apps.wlkr.ch/conventions/index.md#5-ship-a-ciliumnetworkpolicy>).
+The rules in `dependency-track/networkpolicy.yaml`, and why each is there. The shape is [Conventions → Ship a `CiliumNetworkPolicy`](<https://homelab-apps.wlkr.ch/conventions/index.md#5-ship-a-ciliumnetworkpolicy>).
 
 | Rule | Why |
 | --- | --- |
+| Ingress from the namespace, from `host` and `remote-node`; egress to the namespace | The rules every policy carries: [What every policy contains](<https://homelab.wlkr.ch/platform/security-policies/#what-every-policy-contains>) |
 | Ingress on 8080 from `ingress` | The Gateway reaches the API server and the frontend directly; the login is OIDC, so no outpost sits in front |
-| Ingress from Prometheus on 9000 and 9187, `GET /metrics` only | The API server's management port and the database's exporter |
+| Ingress from Prometheus, `GET /metrics` only | The API server's management port and the database's exporter, the two ports the monitors name |
 | Ingress from `cnpg-system` on 8000 | The operator polls the instance manager there; without the rule the `Cluster` never goes Healthy. See [Sync stuck on the database](<https://homelab-apps.wlkr.ch/conventions/index.md#sync-stuck-on-the-database>) |
 | Egress from the API server to Authentik | Discovery, the signing keys and the userinfo endpoint, on the public name, because the `iss` claim is that name |
 | Egress from the API server to the feeds' names | The feeds the internal analyzer mirrors: NVD, OSV, GitHub Advisories, EPSS, and the CISA, ENISA (on GitHub) and VulnCheck known-exploited lists. GitHub and VulnCheck need a UI token; VulnCheck serves the archive from `serve.vulncheck.com` |
@@ -50,34 +50,20 @@ Every rule in `dependency-track/networkpolicy.yaml`, and why it is there. The sh
 
 ### SBOM upload
 
-`sbom-upload.yaml` is a CronJob, a ConfigMap holding the script, and a ServiceAccount. Nightly, on the CronJob's `schedule`, it lists every `SbomReport` in the cluster and sends each distinct image that is running, once, to `PUT /api/v1/bom` with `autoCreate`.
+`sbom-upload.yaml` is a CronJob that lists every `SbomReport` in the cluster nightly and sends each distinct running image, once, to `PUT /api/v1/bom` with `autoCreate`.
 
-| Detail | Why |
+| Contract | Why |
 | --- | --- |
-| Project name is the image reference without its tag, version is the tag | A project's version history is then Renovate's bump history, and two namespaces running the same image share one project |
-| Namespaces become `namespace:<name>` tags on the project | Where a finding runs is the first question when it fires |
-| Reports owned by a ReplicaSet scaled to zero are skipped | A report outlives its workload until the ReplicaSet is garbage-collected, and a superseded revision is not part of what runs. If the platform's grant lacks `replicasets`, the job says so and uploads everything |
-| Reports owned by a finished Job, or by a Job that no longer exists, are skipped | Rook keeps its finished `osd-prepare` Jobs and their reports for weeks, and a report without an owner is never collected; neither image runs. A CronJob's runs are reported as the CronJob and stay. Without `jobs` in the grant the job says so and uploads them |
-| `isLatest` goes to the highest version that is running | Two versions of one image can run at once, and the flag otherwise lands on whichever was uploaded last |
-| Two digests under one tag are one upload | They are one project version; the namespaces of both become its tags |
-| Reads `report.components` from the report, unchanged | Trivy Operator already writes CycloneDX; Dependency-Track accepts the same document, `specVersion` 1.7 included |
-| The `ClusterRole` that lets it list reports, ReplicaSets and Jobs is the platform's | The `apps` project may not create cluster-scoped RBAC, and who may read Trivy's findings is the platform's call. It is `sbom-readers.yaml` next to the operator in the homelab repository |
-| The API key is `optional` on the container, and its `ExternalSecret` is at sync wave 1 | A missing Secret would leave the pod in `CreateContainerConfigError`, and a `Forbid` CronJob never runs again behind a Job that never finishes; the script exits 1 with the reason instead. The wave is the same argument one level up: this is the one secret only a running Dependency-Track can issue, so it is fetched after the application, never in a wave that gates it. |
-| Runs before the platform's [`findings-history`](<https://homelab.wlkr.ch/platform/trivy-operator/#history>) job | Both read the same reports; neither depends on the other |
-| `activeDeadlineSeconds` ends the Job before `findings-history` starts | `concurrencyPolicy: Forbid` never starts tonight's run behind one still hanging on a request, and the later job reads the same reports; a run that overran is killed in time for both |
+| Project name is the image reference without its tag, version is the tag; namespaces become `namespace:<name>` tags | A project's version history is then Renovate's bump history, two namespaces running one image share a project, and where a finding runs is the first question when it fires |
+| Reports of a ReplicaSet scaled to zero, and of a finished or vanished Job, are skipped; a CronJob's runs count as the CronJob | Neither kind of image runs, and reports outlive their workloads until garbage collection or, without an owner, forever |
+| It needs the `BOM_UPLOAD`, `PROJECT_CREATION_UPLOAD` and `VIEW_PORTFOLIO` permissions; `VULNERABILITY_ANALYSIS_UPDATE` and `PORTFOLIO_MANAGEMENT_UPDATE` for the two jobs below | Without one of the last two it says so and still succeeds: the uploads are what the job is for |
+| Its `ClusterRole` for reading reports, ReplicaSets and Jobs is the platform's, `sbom-readers.yaml` next to the operator | The `apps` project may not create cluster-scoped RBAC, and who may read Trivy's findings is the platform's call. Without `replicasets` or `jobs` in the grant the job says so and uploads everything |
+| The API key is `optional` on the container, and its `ExternalSecret` is at sync wave 1 | A missing Secret would leave a `Forbid` CronJob stuck behind a Job that never starts; the script exits 1 with the reason instead. Only a running Dependency-Track can issue the key, so it is fetched after the application, never in a wave that gates it |
+| It runs before the platform's [`findings-history`](<https://homelab.wlkr.ch/platform/trivy-operator/#history>) job and ends by `activeDeadlineSeconds` before it starts | Both read the same reports; `concurrencyPolicy: Forbid` keeps a hung run from overlapping the next |
 
-### Analyses
+**Analyses.** `analyses.json` in the script's ConfigMap carries the triage's dispositions per rule, by component PURL without its version. The job records them after the uploads, because an analysis belongs to one project version and every new tag would otherwise arrive with the finding open again. `FALSE_POSITIVE` and `NOT_AFFECTED` are suppressed; the rest stay visible. A finding raised by tonight's upload is analysed tomorrow.
 
-`analyses.json` in the same ConfigMap carries the triage's dispositions: per rule a project (a list, or `*` for all), advisories, a component, a state, justification, response and the reason. The job records them as analyses after the uploads.
-
-| Detail | Why |
-| --- | --- |
-| The job records them, not a person | An analysis belongs to one project version, so every new tag of the image arrives with the finding open again |
-| A rule names the component by PURL without its version | The version moves with the image; the name is what collides |
-| `FALSE_POSITIVE` and `NOT_AFFECTED` are suppressed, the rest stay visible | Unaudited then means unread, and a finding that waits on a release keeps counting |
-| An unchanged analysis is recorded again each night | Dependency-Track writes no audit trail and no notification for it |
-| A finding raised by tonight's upload is analysed tomorrow | Dependency-Track analyses a BOM after it has accepted it, and the job does not wait |
-| Without `VULNERABILITY_ANALYSIS_UPDATE` the job says so and succeeds | The uploads are what the job is for |
+It ran when the last job's closing line reports the images uploaded (see [Health check](<#health-check>)); the logs of a manual run are in [First login](<#first-login>).
 
 ### Retired projects
 
@@ -88,7 +74,6 @@ A project the job created and did not upload in a run is marked inactive, since 
 | Only after a run with no failed upload and no skipped report | A run that found nothing to upload would retire the portfolio |
 | Only projects with a `namespace:` tag | That is the job's mark; a project created by hand is not the job's to retire |
 | Every upload asks for an active project | An image that runs again after a rollback is part of the portfolio again |
-| Without `PORTFOLIO_MANAGEMENT_UPDATE` the job says so and succeeds | The uploads are what the job is for |
 
 ### OIDC
 
@@ -114,7 +99,11 @@ The [generator](<https://homelab.wlkr.ch/platform/openbao/#generated-secrets>) w
 | `kv/dependency-track/oidc` | `oidc-client-id` | Authentik |
 | `kv/dependency-track/sbom-upload` | `api-key` | The upload job |
 
-The API key is its own path because Dependency-Track issues it, after the first start, and a `bao kv put` replaces a path wholesale: writing it later into the first path would have deleted the KEK. The database password is not here; CloudNativePG generates it.
+The API key is its own path because Dependency-Track issues it after the first start, and writing it later into the first path would replace the KEK ([rule 7](<https://homelab-apps.wlkr.ch/conventions/index.md#7-real-secrets-come-from-openbao>)). The database password is not here; CloudNativePG generates it.
+
+### Backups
+
+The database is the [CloudNativePG stanza](<https://homelab-apps.wlkr.ch/conventions/index.md#3-postgresql-is-always-a-cloudnativepg-cluster>) in `backup.yaml`: WAL archived continuously and a nightly base backup to its prefix of `offsite`; the restore is [point-in-time restore](<https://homelab.wlkr.ch/platform/cloudnative-pg/#point-in-time-restore>). The PVC of uploaded BOMs and mirrored feeds is [snapshotted nightly](<https://homelab-apps.wlkr.ch/conventions/index.md#what-you-do-not-have-to-write>) and restored as in [Velero restore](<https://homelab.wlkr.ch/operations/backups/#velero-restore>). The key-encryption key is only in OpenBao at `kv/dependency-track/config` (`secrets.yaml` reads it into `dependency-track-config`), so it is covered by the [OpenBao snapshot](<https://homelab.wlkr.ch/operations/backups/#openbao>).
 
 ## Usage
 
@@ -195,7 +184,7 @@ The database should report `Cluster in healthy state`, the version endpoint answ
 >
 > **The KEK is the database**
 >
-> Every secret Dependency-Track stores, feed tokens and notification credentials among them, is encrypted with the key in `kv/dependency-track/config`. Deleting that path makes the `PushSecret` write a new key and leaves the database unreadable in those places. A restore of the database is only a restore together with the key.
+> Every secret Dependency-Track stores, feed tokens and notification credentials among them, is encrypted with the key in `kv/dependency-track/config`. Deleting that path makes the `PushSecret` write a new key and leaves the database unreadable in those places. A restore of the database is only a restore together with the key, which is in OpenBao, not in the database; see [Backups](<#backups>).
 
 - **A login that fails on `iss`** is a mismatch between the issuer in `application.yaml` and Authentik's, usually the trailing slash. The value is written twice there, as `DT_OIDC_ISSUER` and the frontend's `OIDC_ISSUER`; change both.
 - **A first login that lands nowhere** is a user with no team. Provisioning creates the account; the group mapping in [First login](<#first-login>) is what grants it anything.

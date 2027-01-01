@@ -1186,7 +1186,8 @@ machine's exact extraction time afterwards, keeps the shot history in PostgreSQL
 and starts and updates the phone's Live Activity through APNs. The phone and
 watch apps call its small HTTP API. The source, the image and the chart live
 in <a href="https://github.com/somuch-cloud/extractor.cafe/tree/main/deploy">somuch-cloud/extractor.cafe</a> (private); the
-chart is published to <code>ghcr.io/somuch-cloud/charts</code>, per
+chart is published to <code>ghcr.io/somuch-cloud/charts</code>. They are the owner's own,
+the exception in
 <a href="../conventions/#2-official-upstream-sources-only">Conventions → Official upstream sources only</a>.</p>
 <h2 id="at-a-glance">At a glance<a class="headerlink" href="#at-a-glance" title="Permanent link">&para;</a></h2>
 <table>
@@ -1273,8 +1274,8 @@ chart is published to <code>ghcr.io/somuch-cloud/charts</code>, per
 <td>The <a href="../extractor-admin/">admin UI</a>'s read-only token, and its pods let in on 8080</td>
 </tr>
 <tr>
-<td><code>timeZone: Europe/Zurich</code></td>
-<td>The bridge dates a bag's opening by the day of its first shot; the image runs in UTC otherwise, so a shot before 01:00 or 02:00 would land on the day before</td>
+<td><code>timeZone</code> set to the owner's zone</td>
+<td>The bridge dates a bag's opening by the day of its first shot; the image runs in UTC otherwise, so a shot in the first hours of the local day would land on the day before</td>
 </tr>
 </tbody>
 </table>
@@ -1372,13 +1373,13 @@ default-deny too. All at sync wave <code>-2</code>. The shape is
 </tr>
 <tr>
 <td><code>networkpolicy.yaml</code></td>
-<td>Ingress from <code>cnpg-system</code> on 8000</td>
-<td>The operator reads the instance manager's status; without it the <code>Cluster</code> never goes Healthy</td>
+<td>Ingress from <code>cnpg-system</code> on the instance manager's status port</td>
+<td><a href="../conventions/#sync-stuck-on-the-database">Sync stuck on the database</a></td>
 </tr>
 <tr>
 <td><code>networkpolicy.yaml</code></td>
 <td>The instance pods reach <code>kube-apiserver</code></td>
-<td>The CloudNativePG instance manager reports its status there; the object store for WAL and base backups is the platform's <code>cnpg-backups</code> policy, see <a href="https://homelab.wlkr.ch/platform/cloudnative-pg/#backups">CloudNativePG → Backups</a></td>
+<td><a href="../conventions/#sync-stuck-on-the-database">Sync stuck on the database</a></td>
 </tr>
 </tbody>
 </table>
@@ -1432,9 +1433,9 @@ app's setup screen; <strong>Test</strong> shows the machine's state.</p>
   writes <code>IfNotExists</code>, so rotating is
   <a href="https://homelab.wlkr.ch/platform/openbao/#rotating-a-credential">deleting the path</a>.
   The phone is logged out: enter the new API key in the app's setup screen, the watch
-  receives it from the phone. The <a href="../extractor-admin/">admin UI</a> reads a
-  hand copy of <code>admin-read-key</code> and answers 403 until it is
-  <a href="../extractor-admin/#copying-the-read-key">copied again</a>.</li>
+  receives it from the phone. The <a href="../extractor-admin/">admin UI</a> keeps a hand
+  copy of <code>admin-read-key</code>, see
+  <a href="../extractor-admin/#pitfalls">its pitfall</a>.</li>
 </ul>
 
 

@@ -41,4 +41,4 @@ Every browser login goes through [Authentik](<https://homelab.wlkr.ch/platform/a
 
 ## Adding one
 
-Read [Conventions](<https://homelab-apps.wlkr.ch/conventions/index.md>) first. The step-by-step version is [Adding a Workload](<https://homelab.wlkr.ch/development/add-workload/>) in the platform documentation.
+Read [Conventions](<https://homelab-apps.wlkr.ch/conventions/index.md>) first. The step-by-step is [Adding a Workload](<https://homelab.wlkr.ch/development/add-workload/>) in the platform documentation; an existing application directory is the template.

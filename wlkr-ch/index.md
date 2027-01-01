@@ -21,7 +21,7 @@
 | The font is `binaryData` | A Latin subset of the `InterVariable.woff2` this repository vendors for its docs, so the page loads nothing from a third party; the command is under [Usage](<#usage>) |
 | `Content-Security-Policy` in `default.conf` | `default-src 'none'` plus the page's own styles, font and icon, and [Umami](<https://homelab-apps.wlkr.ch/umami/index.md#usage>)'s tracker and its send endpoint: no other script can run |
 | `readOnlyRootFilesystem` with an `emptyDir` on `/tmp` | The unprivileged image keeps its pid file and temp paths there and writes nowhere else |
-| Two replicas, spread over nodes | The page stays up through a node drain; it costs a few megabytes |
+| More than one replica, spread over nodes | The page stays up through a node drain; it costs a few megabytes |
 | `sectionName: https-apex` | The apex has a listener and certificate of its own, see [Gateway API](<https://homelab.wlkr.ch/platform/gateway-api/#configuration>); its DNS record is hand-made |
 | No `ServiceMonitor` | nginx exposes no metrics without a sidecar; the probes and the Gateway's own metrics cover a static page |
 
@@ -38,14 +38,14 @@ The shape is [Conventions → Ship a `CiliumNetworkPolicy`](<https://homelab-app
 
 Edit `index.html` or `style.css` in [`wlkr-ch/site.yaml`](<https://github.com/JanWelker/homelab-apps/blob/main/wlkr-ch/site.yaml>) and merge. A new repository is one `<article class="repo">` in its track.
 
-Regenerating the font after `make fonts` moved the vendored file:
+Regenerating the font after `make fonts` moved the vendored file. The last command prints the base64 that replaces the block under the `inter-latin.woff2` key of `binaryData` in `site.yaml`, indented four spaces like the lines it replaces; the `fold` and `sed` pair works with GNU and BSD tools alike:
 
 ```bash
 uvx --from 'fonttools[woff]' pyftsubset docs/assets/fonts/InterVariable.woff2 \
   --unicodes="U+0020-007E,U+00A0-00FF,U+2013,U+2014,U+2018,U+2019,U+201C,U+201D,U+2026" \
   --layout-features='kern,liga,calt,ccmp,locl,mark,mkmk' --flavor=woff2 \
   --output-file=/tmp/inter-latin.woff2
-base64 -b 76 -i /tmp/inter-latin.woff2
+base64 < /tmp/inter-latin.woff2 | tr -d '\n' | fold -w 76 | sed 's/^/    /'
 ```
 
 ## Health check

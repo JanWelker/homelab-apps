@@ -9,7 +9,7 @@
 | URL | [analytics.k8s.wlkr.ch](<https://analytics.k8s.wlkr.ch>) |
 | Authentication | Authentik proxy outpost, in front of Umami's own login; `/script.js` and `/api/send` pass through |
 | Storage | None outside the database |
-| Database | CloudNativePG `Cluster` `umami-db` |
+| Database | CloudNativePG `Cluster` `umami-db`, WAL-archived with a nightly base backup ([Point-in-time restore](<https://homelab.wlkr.ch/platform/cloudnative-pg/#point-in-time-restore>)) |
 | Secrets | `kv/umami/config` in OpenBao |
 | Files | [`umami/`](<https://github.com/JanWelker/homelab-apps/tree/main/umami>) |
 
@@ -18,14 +18,13 @@
 | Setting | Why |
 | --- | --- |
 | Plain manifests, no chart | One stateless process with one port and one database; the community charts are repackagers |
-| The namespace enforces `restricted` | The image runs as uid 1001, needs no capability, and writes only Next.js' cache, which is an `emptyDir` next to `/tmp` |
+| The namespace enforces `restricted` | The image runs as a non-root user, needs no capability, and writes only Next.js' cache, which is an `emptyDir` next to `/tmp` |
 | `automountServiceAccountToken: false` | Umami never talks to the API server |
 | `DATABASE_URL` from `umami-db-app`, key `uri` | Umami wants one connection string, and CloudNativePG assembles it; see [the contract](<https://homelab.wlkr.ch/platform/cloudnative-pg/#the-contract>) |
 | `APP_SECRET` and `TWO_FACTOR_ENCRYPTION_KEY` from OpenBao | The first signs every dashboard session and the second encrypts TOTP secrets; both must survive a rebuild, so the `PushSecret` writes each to OpenBao once and a rebuilt cluster reads the same value back. See [Secrets](<#secrets>) |
 | `DISABLE_UPDATES`, `DISABLE_TELEMETRY`, `PRIVATE_MODE` | No phone-home: no version check, no usage report, no favicon fetch for each tracked site. The egress policy allows nothing outside the cluster, so these are what keep the log free of drops |
-| Two replicas, a hard spread across nodes, a `PodDisruptionBudget` | Nothing lives on the pod and the sessions are JWTs signed by the shared `APP_SECRET`, so a second instance keeps the tracker up through a Kured drain and an image bump; the migrations at start take a Postgres advisory lock, so two pods starting together do not race |
+| More than one replica, a hard spread across nodes, a `PodDisruptionBudget` | Nothing lives on the pod and the sessions are JWTs signed by the shared `APP_SECRET`, so a second instance keeps the tracker up through a Kured drain and an image bump; the migrations at start take a Postgres advisory lock, so two pods starting together do not race |
 | Probes on `/api/heartbeat`, a long `startupProbe` | The first start runs the Prisma migrations before the server answers |
-| `revisionHistoryLimit: 2` | Superseded ReplicaSets keep their Trivy config-audit reports until garbage collection; the default keeps ten |
 | `HTTPRoute` targets `authentik-server`, not the app | The outpost authenticates and forwards to `umami.umami.svc:3000`. The provider's `skip_path_regex`, in the platform repository, exempts exactly `/script.js` and `/api/send`: the tracker every visitor loads and the endpoint it posts to. Everything else, the dashboard and the rest of the API, is behind the login. The cross-namespace `backendRef` works only because the platform's `referencegrant.yaml` names this namespace; pointing the route at the Umami Service removes the authentication layer, so it deserves a second look in review |
 | `CLIENT_IP_HEADER`, the pod CIDR in `TRUSTED_PROXIES` | Only `X-Forwarded-For` is read, from the right, so a forged prefix or CDN header is ignored; see [Behind the Gateway](<https://homelab-apps.wlkr.ch/conventions/index.md#behind-the-gateway>). Only the country is stored |
 
@@ -36,15 +35,15 @@ The rules in `umami/networkpolicy.yaml`, and why each is there. The shape is [Co
 | Rule | Why |
 | --- | --- |
 | Namespace peers and host probes | [Shared rules](<https://homelab.wlkr.ch/platform/security-policies/#what-every-policy-contains>) keep database traffic working |
-| Authentik on 3000; deny local pod callers | The outpost proxies tracker and dashboard requests; neither the Gateway nor local pods supply client IPs directly |
-| Ingress from Prometheus on 9187, `GET /metrics` only | The database's metrics. Umami itself exposes none |
-| Ingress from `cnpg-system` on 8000 | The operator polls the instance manager there; without the rule the `Cluster` never goes Healthy and the sync deadlocks. See [Sync stuck on the database](<https://homelab-apps.wlkr.ch/conventions/index.md#sync-stuck-on-the-database>) |
+| Authentik on the app's port; deny local pod callers | The outpost proxies tracker and dashboard requests; neither the Gateway nor local pods supply client IPs directly |
+| Ingress from Prometheus on the exporter's port, `GET /metrics` only | The database's metrics. Umami itself exposes none |
+| Ingress from `cnpg-system` on the instance manager's status port | [Sync stuck on the database](<https://homelab-apps.wlkr.ch/conventions/index.md#sync-stuck-on-the-database>) |
 | Egress to the namespace only | The database. With the three phone-home switches off, nothing else is dialled |
-| Egress from the database's pods to `kube-apiserver` | The instance manager reports its status there, and its liveness check fails otherwise; the operator's join and initdb Jobs read the `Cluster` before they start, see [Sync stuck on the database](<https://homelab-apps.wlkr.ch/conventions/index.md#sync-stuck-on-the-database>). The object store for WAL and base backups is the platform's `cnpg-backups` policy, see [CloudNativePG → Backups](<https://homelab.wlkr.ch/platform/cloudnative-pg/#backups>) |
+| Egress from the database's pods to `kube-apiserver` | [Sync stuck on the database](<https://homelab-apps.wlkr.ch/conventions/index.md#sync-stuck-on-the-database>) |
 
 ### Secrets
 
-`kv/umami/config` holds two values, 64 hex characters each as Umami documents them, written once by the `PushSecret` in `secrets.yaml` and never overwritten — see [Generated secrets](<https://homelab.wlkr.ch/platform/openbao/#generated-secrets>).
+`kv/umami/config` holds two values, hex strings as Umami documents them, written once by the `PushSecret` in `secrets.yaml` and never overwritten — see [Generated secrets](<https://homelab.wlkr.ch/platform/openbao/#generated-secrets>).
 
 | Key | Read as |
 | --- | --- |
@@ -76,6 +75,7 @@ Where the snippet lives per site:
 | Site | Where |
 | --- | --- |
 | This site and the [platform documentation](<https://homelab.wlkr.ch/>) | `overrides/partials/integrations/analytics/custom.html`, wired by `[project.extra.analytics] provider = "custom"` in `zensical.toml` |
+| [wlkr.ch](<https://homelab-apps.wlkr.ch/wlkr-ch/index.md>) | The `<head>` of `index.html` in [`wlkr-ch/site.yaml`](<https://github.com/JanWelker/homelab-apps/blob/main/wlkr-ch/site.yaml>) |
 | A SvelteKit or Vite site on GitHub Pages | `src/app.html` or `index.html` |
 
 ## Health check
@@ -94,7 +94,7 @@ The database should report `Cluster in healthy state` and the script should answ
 >
 > **Two logins, and the tracker paths behind neither**
 >
-> Browser users authenticate twice, and `/script.js` and `/api/send` are behind neither login; the collect endpoint accepts nothing but page views and events for a known website ID. See [Authentik → Pitfalls](<https://homelab.wlkr.ch/platform/authentik/#pitfalls>).
+> Browser users authenticate twice, and `/script.js` and `/api/send` are behind neither login; see [Authentik → Pitfalls](<https://homelab.wlkr.ch/platform/authentik/#pitfalls>). The collect endpoint accepts nothing but page views and events for a known website ID.
 
 - **A visit shows the cluster's country, or none.** Umami takes the visitor from `X-Forwarded-For`. If every visit resolves to the same place, the header is not reaching the pod: see [Behind the Gateway](<https://homelab-apps.wlkr.ch/conventions/index.md#behind-the-gateway>).
 - **Deleting `kv/umami/config` logs everyone out.** The `PushSecret` writes both keys anew: a rotated `APP_SECRET` invalidates every session and a rotated 2FA key every second factor.

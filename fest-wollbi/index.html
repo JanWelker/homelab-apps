@@ -1231,7 +1231,7 @@ This page holds what differs; every other row is on the advent page.</p>
 </tr>
 <tr>
 <td>Database</td>
-<td>CloudNativePG <code>Cluster</code> <code>fest-wollbi-db</code></td>
+<td>CloudNativePG <code>Cluster</code> <code>fest-wollbi-db</code>, WAL-archived with a nightly base backup (<a href="https://homelab.wlkr.ch/platform/cloudnative-pg/#point-in-time-restore">Point-in-time restore</a>)</td>
 </tr>
 <tr>
 <td>Secrets</td>
@@ -1284,10 +1284,8 @@ carries the same rules as the advent site's; the reasons are in
 <code>{namespace="fest-wollbi", container="seed"}</code>.</p>
 <h2 id="pitfalls">Pitfalls<a class="headerlink" href="#pitfalls" title="Permanent link">&para;</a></h2>
 <p>The <a href="../advent-wollbi/#pitfalls">Wollbi Adventsfenster pitfalls</a> on the
-second domain, migrations and restores apply here too. One more:</p>
-<ul>
-<li><strong>Deleting <code>kv/fest-wollbi/config</code> logs the editors out.</strong></li>
-</ul>
+second domain, the migrations, the restores and deleting
+<code>kv/fest-wollbi/config</code> apply here too.</p>
 
 
 

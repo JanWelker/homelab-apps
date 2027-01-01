@@ -684,17 +684,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#analyses" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Analyses
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#retired-projects" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -721,6 +710,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         Secrets
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#backups" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Backups
       </span>
     </span>
   </a>
@@ -1147,17 +1147,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#analyses" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Analyses
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#retired-projects" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1184,6 +1173,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         Secrets
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#backups" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Backups
       </span>
     </span>
   </a>
@@ -1387,7 +1387,7 @@ whether a policy holds across the portfolio.</p>
 </tr>
 <tr>
 <td><code>dependency-track-db</code> resources and parameters</td>
-<td>The largest database here, holding the vulnerability data; the request is the measured median and the limit 2.5x the peak, per the <a href="https://homelab.wlkr.ch/platform/#components">platform rule</a>. The parameters are upstream's <a href="https://dependencytrack.github.io/docs/next/reference/configuration/database/#tuning-parameters">tuning recommendations</a> without a size-dependent trade-off</td>
+<td>The largest database here, holding the vulnerability data; the request is the measured median and the limit 2.5x the peak, per the <a href="https://homelab.wlkr.ch/platform/#resource-sizing">platform rule</a>. The parameters are upstream's <a href="https://dependencytrack.github.io/docs/next/reference/configuration/database/#tuning-parameters">tuning recommendations</a> without a size-dependent trade-off</td>
 </tr>
 <tr>
 <td><code>serviceMonitor.namespace: dependency-track</code></td>
@@ -1395,20 +1395,16 @@ whether a policy holds across the portfolio.</p>
 </tr>
 <tr>
 <td><code>httpRoute.enabled: false</code>; <code>httproute.yaml</code> on <code>infra-gateway</code>, not <code>apps-gateway</code></td>
-<td>The whole vulnerability portfolio sits behind one login, so it is not on the Internet; the upload job uses the Service, and only <code>apps-gateway</code> gets a public DNS record. Our route replaces the chart's, which takes no header filters, and sends <code>/api</code> to the API server and everything else to the frontend on one hostname, so the frontend's <code>API_BASE_URL</code> stays empty and the browser uses relative URLs</td>
+<td>The whole vulnerability portfolio sits behind one login, so it is not on the Internet; the upload job uses the Service, and <a href="../conventions/#what-you-do-not-have-to-write">only <code>apps-gateway</code> is published</a>. Our route replaces the chart's, which takes no header filters, and sends <code>/api</code> to the API server and everything else to the frontend on one hostname, so the frontend's <code>API_BASE_URL</code> stays empty and the browser uses relative URLs</td>
 </tr>
 <tr>
 <td><code>apiServer.image.tag</code> and <code>frontend.image.tag</code> pinned by digest, though the chart derives both from its <code>appVersion</code></td>
 <td>A tag re-pushed upstream would otherwise change what runs without a commit, and Renovate sees a rebuild only through a digest. The chart and the two pins are one Renovate group, so a chart bump cannot leave a pod on the previous release.</td>
 </tr>
-<tr>
-<td><code>revisionHistoryLimit: 2</code> on both Deployments</td>
-<td>Superseded ReplicaSets keep their Trivy config-audit reports until garbage collection; the chart keeps five</td>
-</tr>
 </tbody>
 </table>
 <h3 id="network-policy">Network policy<a class="headerlink" href="#network-policy" title="Permanent link">&para;</a></h3>
-<p>Every rule in <code>dependency-track/networkpolicy.yaml</code>, and why it is there. The
+<p>The rules in <code>dependency-track/networkpolicy.yaml</code>, and why each is there. The
 shape is <a href="../conventions/#5-ship-a-ciliumnetworkpolicy">Conventions → Ship a <code>CiliumNetworkPolicy</code></a>.</p>
 <table>
 <thead>
@@ -1419,12 +1415,16 @@ shape is <a href="../conventions/#5-ship-a-ciliumnetworkpolicy">Conventions → 
 </thead>
 <tbody>
 <tr>
+<td>Ingress from the namespace, from <code>host</code> and <code>remote-node</code>; egress to the namespace</td>
+<td>The rules every policy carries: <a href="https://homelab.wlkr.ch/platform/security-policies/#what-every-policy-contains">What every policy contains</a></td>
+</tr>
+<tr>
 <td>Ingress on 8080 from <code>ingress</code></td>
 <td>The Gateway reaches the API server and the frontend directly; the login is OIDC, so no outpost sits in front</td>
 </tr>
 <tr>
-<td>Ingress from Prometheus on 9000 and 9187, <code>GET /metrics</code> only</td>
-<td>The API server's management port and the database's exporter</td>
+<td>Ingress from Prometheus, <code>GET /metrics</code> only</td>
+<td>The API server's management port and the database's exporter, the two ports the monitors name</td>
 </tr>
 <tr>
 <td>Ingress from <code>cnpg-system</code> on 8000</td>
@@ -1453,104 +1453,52 @@ shape is <a href="../conventions/#5-ship-a-ciliumnetworkpolicy">Conventions → 
 </tbody>
 </table>
 <h3 id="sbom-upload">SBOM upload<a class="headerlink" href="#sbom-upload" title="Permanent link">&para;</a></h3>
-<p><code>sbom-upload.yaml</code> is a CronJob, a ConfigMap holding the script, and a
-ServiceAccount. Nightly, on the CronJob's <code>schedule</code>, it lists every
-<code>SbomReport</code> in the cluster and sends
-each distinct image that is running, once, to <code>PUT /api/v1/bom</code> with
-<code>autoCreate</code>.</p>
+<p><code>sbom-upload.yaml</code> is a CronJob that lists every <code>SbomReport</code> in the cluster
+nightly and sends each distinct running image, once, to <code>PUT /api/v1/bom</code>
+with <code>autoCreate</code>.</p>
 <table>
 <thead>
 <tr>
-<th>Detail</th>
+<th>Contract</th>
 <th>Why</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Project name is the image reference without its tag, version is the tag</td>
-<td>A project's version history is then Renovate's bump history, and two namespaces running the same image share one project</td>
+<td>Project name is the image reference without its tag, version is the tag; namespaces become <code>namespace:&lt;name&gt;</code> tags</td>
+<td>A project's version history is then Renovate's bump history, two namespaces running one image share a project, and where a finding runs is the first question when it fires</td>
 </tr>
 <tr>
-<td>Namespaces become <code>namespace:&lt;name&gt;</code> tags on the project</td>
-<td>Where a finding runs is the first question when it fires</td>
+<td>Reports of a ReplicaSet scaled to zero, and of a finished or vanished Job, are skipped; a CronJob's runs count as the CronJob</td>
+<td>Neither kind of image runs, and reports outlive their workloads until garbage collection or, without an owner, forever</td>
 </tr>
 <tr>
-<td>Reports owned by a ReplicaSet scaled to zero are skipped</td>
-<td>A report outlives its workload until the ReplicaSet is garbage-collected, and a superseded revision is not part of what runs. If the platform's grant lacks <code>replicasets</code>, the job says so and uploads everything</td>
+<td>It needs the <code>BOM_UPLOAD</code>, <code>PROJECT_CREATION_UPLOAD</code> and <code>VIEW_PORTFOLIO</code> permissions; <code>VULNERABILITY_ANALYSIS_UPDATE</code> and <code>PORTFOLIO_MANAGEMENT_UPDATE</code> for the two jobs below</td>
+<td>Without one of the last two it says so and still succeeds: the uploads are what the job is for</td>
 </tr>
 <tr>
-<td>Reports owned by a finished Job, or by a Job that no longer exists, are skipped</td>
-<td>Rook keeps its finished <code>osd-prepare</code> Jobs and their reports for weeks, and a report without an owner is never collected; neither image runs. A CronJob's runs are reported as the CronJob and stay. Without <code>jobs</code> in the grant the job says so and uploads them</td>
-</tr>
-<tr>
-<td><code>isLatest</code> goes to the highest version that is running</td>
-<td>Two versions of one image can run at once, and the flag otherwise lands on whichever was uploaded last</td>
-</tr>
-<tr>
-<td>Two digests under one tag are one upload</td>
-<td>They are one project version; the namespaces of both become its tags</td>
-</tr>
-<tr>
-<td>Reads <code>report.components</code> from the report, unchanged</td>
-<td>Trivy Operator already writes CycloneDX; Dependency-Track accepts the same document, <code>specVersion</code> 1.7 included</td>
-</tr>
-<tr>
-<td>The <code>ClusterRole</code> that lets it list reports, ReplicaSets and Jobs is the platform's</td>
-<td>The <code>apps</code> project may not create cluster-scoped RBAC, and who may read Trivy's findings is the platform's call. It is <code>sbom-readers.yaml</code> next to the operator in the homelab repository</td>
+<td>Its <code>ClusterRole</code> for reading reports, ReplicaSets and Jobs is the platform's, <code>sbom-readers.yaml</code> next to the operator</td>
+<td>The <code>apps</code> project may not create cluster-scoped RBAC, and who may read Trivy's findings is the platform's call. Without <code>replicasets</code> or <code>jobs</code> in the grant the job says so and uploads everything</td>
 </tr>
 <tr>
 <td>The API key is <code>optional</code> on the container, and its <code>ExternalSecret</code> is at sync wave 1</td>
-<td>A missing Secret would leave the pod in <code>CreateContainerConfigError</code>, and a <code>Forbid</code> CronJob never runs again behind a Job that never finishes; the script exits 1 with the reason instead. The wave is the same argument one level up: this is the one secret only a running Dependency-Track can issue, so it is fetched after the application, never in a wave that gates it.</td>
+<td>A missing Secret would leave a <code>Forbid</code> CronJob stuck behind a Job that never starts; the script exits 1 with the reason instead. Only a running Dependency-Track can issue the key, so it is fetched after the application, never in a wave that gates it</td>
 </tr>
 <tr>
-<td>Runs before the platform's <a href="https://homelab.wlkr.ch/platform/trivy-operator/#history"><code>findings-history</code></a> job</td>
-<td>Both read the same reports; neither depends on the other</td>
-</tr>
-<tr>
-<td><code>activeDeadlineSeconds</code> ends the Job before <code>findings-history</code> starts</td>
-<td><code>concurrencyPolicy: Forbid</code> never starts tonight's run behind one still hanging on a request, and the later job reads the same reports; a run that overran is killed in time for both</td>
+<td>It runs before the platform's <a href="https://homelab.wlkr.ch/platform/trivy-operator/#history"><code>findings-history</code></a> job and ends by <code>activeDeadlineSeconds</code> before it starts</td>
+<td>Both read the same reports; <code>concurrencyPolicy: Forbid</code> keeps a hung run from overlapping the next</td>
 </tr>
 </tbody>
 </table>
-<h3 id="analyses">Analyses<a class="headerlink" href="#analyses" title="Permanent link">&para;</a></h3>
-<p><code>analyses.json</code> in the same ConfigMap carries the triage's dispositions:
-per rule a project (a list, or <code>*</code> for all), advisories, a component, a
-state, justification, response and the reason. The job records them as
-analyses after the uploads.</p>
-<table>
-<thead>
-<tr>
-<th>Detail</th>
-<th>Why</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>The job records them, not a person</td>
-<td>An analysis belongs to one project version, so every new tag of the image arrives with the finding open again</td>
-</tr>
-<tr>
-<td>A rule names the component by PURL without its version</td>
-<td>The version moves with the image; the name is what collides</td>
-</tr>
-<tr>
-<td><code>FALSE_POSITIVE</code> and <code>NOT_AFFECTED</code> are suppressed, the rest stay visible</td>
-<td>Unaudited then means unread, and a finding that waits on a release keeps counting</td>
-</tr>
-<tr>
-<td>An unchanged analysis is recorded again each night</td>
-<td>Dependency-Track writes no audit trail and no notification for it</td>
-</tr>
-<tr>
-<td>A finding raised by tonight's upload is analysed tomorrow</td>
-<td>Dependency-Track analyses a BOM after it has accepted it, and the job does not wait</td>
-</tr>
-<tr>
-<td>Without <code>VULNERABILITY_ANALYSIS_UPDATE</code> the job says so and succeeds</td>
-<td>The uploads are what the job is for</td>
-</tr>
-</tbody>
-</table>
+<p><strong>Analyses.</strong> <code>analyses.json</code> in the script's ConfigMap carries the triage's
+dispositions per rule, by component PURL without its version. The job records
+them after the uploads, because an analysis belongs to one project version and
+every new tag would otherwise arrive with the finding open again.
+<code>FALSE_POSITIVE</code> and <code>NOT_AFFECTED</code> are suppressed; the rest stay visible. A
+finding raised by tonight's upload is analysed tomorrow.</p>
+<p>It ran when the last job's closing line reports the images uploaded (see
+<a href="#health-check">Health check</a>); the logs of a manual run are in
+<a href="#first-login">First login</a>.</p>
 <h3 id="retired-projects">Retired projects<a class="headerlink" href="#retired-projects" title="Permanent link">&para;</a></h3>
 <p>A project the job created and did not upload in a run is marked inactive,
 since its image no longer runs. Administration → Configuration →
@@ -1575,10 +1523,6 @@ projects.</p>
 <tr>
 <td>Every upload asks for an active project</td>
 <td>An image that runs again after a rollback is part of the portfolio again</td>
-</tr>
-<tr>
-<td>Without <code>PORTFOLIO_MANAGEMENT_UPDATE</code> the job says so and succeeds</td>
-<td>The uploads are what the job is for</td>
 </tr>
 </tbody>
 </table>
@@ -1654,9 +1598,22 @@ Wait for that <code>PushSecret</code> to sync before switching Authentik.
 </tr>
 </tbody>
 </table>
-<p>The API key is its own path because Dependency-Track issues it, after the
-first start, and a <code>bao kv put</code> replaces a path wholesale: writing it later
-into the first path would have deleted the KEK. The database password is not here; CloudNativePG generates it.</p>
+<p>The API key is its own path because Dependency-Track issues it after the
+first start, and writing it later into the first path would replace the KEK
+(<a href="../conventions/#7-real-secrets-come-from-openbao">rule 7</a>). The database
+password is not here; CloudNativePG generates it.</p>
+<h3 id="backups">Backups<a class="headerlink" href="#backups" title="Permanent link">&para;</a></h3>
+<p>The database is the <a href="../conventions/#3-postgresql-is-always-a-cloudnativepg-cluster">CloudNativePG stanza</a>
+in <code>backup.yaml</code>: WAL archived continuously and a nightly base backup to its
+prefix of <code>offsite</code>; the restore is
+<a href="https://homelab.wlkr.ch/platform/cloudnative-pg/#point-in-time-restore">point-in-time restore</a>.
+The PVC of uploaded BOMs and mirrored feeds is
+<a href="../conventions/#what-you-do-not-have-to-write">snapshotted nightly</a> and
+restored as in
+<a href="https://homelab.wlkr.ch/operations/backups/#velero-restore">Velero restore</a>.
+The key-encryption key is only in OpenBao at <code>kv/dependency-track/config</code>
+(<code>secrets.yaml</code> reads it into <code>dependency-track-config</code>), so it is covered by
+the <a href="https://homelab.wlkr.ch/operations/backups/#openbao">OpenBao snapshot</a>.</p>
 <h2 id="usage">Usage<a class="headerlink" href="#usage" title="Permanent link">&para;</a></h2>
 <h3 id="first-login">First login<a class="headerlink" href="#first-login" title="Permanent link">&para;</a></h3>
 <p>The first start seeds <code>admin</code> with the password <code>admin</code> and asks for a new
@@ -1790,7 +1747,9 @@ UI, the Dashboard's portfolio count should match the images number.</p>
 credentials among them, is encrypted with the key in
 <code>kv/dependency-track/config</code>. Deleting that path makes the <code>PushSecret</code>
 write a new key and leaves the database unreadable in those places. A
-restore of the database is only a restore together with the key.</p>
+restore of the database is only a restore together with the key, which
+is in OpenBao, not in the database; see
+<a href="#backups">Backups</a>.</p>
 </div>
 <ul>
 <li><strong>A login that fails on <code>iss</code></strong> is a mismatch between the issuer in

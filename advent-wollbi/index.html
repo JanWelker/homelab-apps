@@ -1265,7 +1265,7 @@ so its upstream is our own — per
 </tr>
 <tr>
 <td>Database</td>
-<td>CloudNativePG <code>Cluster</code> <code>advent-wollbi-db</code></td>
+<td>CloudNativePG <code>Cluster</code> <code>advent-wollbi-db</code>, WAL-archived with a nightly base backup (<a href="https://homelab.wlkr.ch/platform/cloudnative-pg/#point-in-time-restore">Point-in-time restore</a>)</td>
 </tr>
 <tr>
 <td>Secrets</td>
@@ -1300,7 +1300,7 @@ so its upstream is our own — per
 </tr>
 <tr>
 <td>The namespace enforces <code>restricted</code></td>
-<td>The image is distroless and runs as uid 65532, its <code>nonroot</code> user, with a read-only root filesystem; the two things it writes, the uploads and Next.js' render cache, are volumes. There is no shell in it, so <code>kubectl exec</code> is for <code>node -e</code>, not for poking around</td>
+<td>The image is distroless and runs as its <code>nonroot</code> user, with a read-only root filesystem; the two things it writes, the uploads and Next.js' render cache, are volumes. There is no shell in it, so <code>kubectl exec</code> is for <code>node -e</code>, not for poking around</td>
 </tr>
 <tr>
 <td><code>DATABASE_URL</code> from <code>advent-wollbi-db-app</code>, key <code>uri</code></td>
@@ -1403,28 +1403,28 @@ rollout and debugging are in
 <td>The rules every policy carries: <a href="https://homelab.wlkr.ch/platform/security-policies/#what-every-policy-contains">What every policy contains</a></td>
 </tr>
 <tr>
-<td>Ingress on 3000 from <code>ingress</code></td>
+<td>Ingress on the app's port from <code>ingress</code></td>
 <td>The public site and <code>/admin</code>; the site is meant to be read by people Authentik has never heard of</td>
 </tr>
 <tr>
-<td>Ingress from Prometheus on 9187, <code>GET /metrics</code> only</td>
+<td>Ingress from Prometheus on the exporter's port, <code>GET /metrics</code> only</td>
 <td>The database's metrics. Payload exposes none</td>
 </tr>
 <tr>
-<td>Ingress from <code>cnpg-system</code> on 8000</td>
-<td>The operator polls the instance manager there; without the rule the <code>Cluster</code> never goes Healthy and the sync deadlocks. See <a href="../conventions/#sync-stuck-on-the-database">Sync stuck on the database</a></td>
+<td>Ingress from <code>cnpg-system</code> on the instance manager's status port</td>
+<td><a href="../conventions/#sync-stuck-on-the-database">Sync stuck on the database</a></td>
 </tr>
 <tr>
 <td>Egress to the namespace</td>
 <td>The site renders from its own database and serves its own uploads</td>
 </tr>
 <tr>
-<td>Egress from the app to <code>auth.k8s.wlkr.ch</code> on 443 and to the Authentik server pods on 9000</td>
+<td>Egress from the app to <code>auth.k8s.wlkr.ch</code> on 443 and to the Authentik server pods</td>
 <td>The token and userinfo calls of a sign-in. The name resolves to the Gateway, <code>world</code> to Cilium, and the Gateway's Envoy then checks the pod it picks, so both halves are needed, as for <a href="../opencloud/#network-policy">OpenCloud</a></td>
 </tr>
 <tr>
 <td>Egress from the database's pods to <code>kube-apiserver</code></td>
-<td>The instance manager reports its status there, and its liveness check fails otherwise; the operator's join and initdb Jobs read the <code>Cluster</code> before they start, see <a href="../conventions/#sync-stuck-on-the-database">Sync stuck on the database</a>. The object store for WAL and base backups is the platform's <code>cnpg-backups</code> policy, see <a href="https://homelab.wlkr.ch/platform/cloudnative-pg/#backups">CloudNativePG → Backups</a></td>
+<td><a href="../conventions/#sync-stuck-on-the-database">Sync stuck on the database</a></td>
 </tr>
 </tbody>
 </table>
@@ -1472,7 +1472,7 @@ as <code>{namespace="advent-wollbi", container="seed"}</code>.</p>
 <h2 id="pitfalls">Pitfalls<a class="headerlink" href="#pitfalls" title="Permanent link">&para;</a></h2>
 <div class="admonition warning">
 <p class="admonition-title">The hostname is not <code>k8s.wlkr.ch</code></p>
-<p>This site is on a second domain. It needs the <code>wollbi.ch</code> listener and certificate on the apps Gateway and <code>wollbi.ch</code> in external-dns' <code>domainFilters</code>, all in the platform repository. Without them the route exists, resolves to nothing and serves no certificate.</p>
+<p>This site is on a second domain, so it needs a listener and certificate (<a href="https://homelab.wlkr.ch/platform/gateway-api/#configuration">Gateway API</a>) and a <code>domainFilters</code> entry (<a href="https://homelab.wlkr.ch/platform/external-dns/#configuration">external-dns</a>), all in the platform repository. Without them the route exists, resolves to nothing and serves no certificate.</p>
 </div>
 <ul>
 <li><strong>A new field needs a migration.</strong> The Postgres adapter ignores schema push
@@ -1484,6 +1484,9 @@ as <code>{namespace="advent-wollbi", container="seed"}</code>.</p>
   the database to that night's backup time
   (<a href="https://homelab.wlkr.ch/platform/cloudnative-pg/#point-in-time-restore">Point-in-time restore</a>),
   or records point at files that are gone.</li>
+<li><strong>Deleting <code>kv/advent-wollbi/config</code> logs the editors out.</strong> The
+  <code>PushSecret</code> writes a new <code>PAYLOAD_SECRET</code>, which signs every editor session
+  and encrypts what Payload keeps encrypted; the old sessions stop verifying.</li>
 <li><strong>The site is seasonal and the cluster is not.</strong> Nothing scales it down in
   January; it runs all year, which is cheaper than remembering to turn it
   back on in November.</li>

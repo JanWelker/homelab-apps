@@ -1242,7 +1242,7 @@ around the official image, per
 </tr>
 <tr>
 <td>Database</td>
-<td>CloudNativePG <code>Cluster</code> <code>umami-db</code></td>
+<td>CloudNativePG <code>Cluster</code> <code>umami-db</code>, WAL-archived with a nightly base backup (<a href="https://homelab.wlkr.ch/platform/cloudnative-pg/#point-in-time-restore">Point-in-time restore</a>)</td>
 </tr>
 <tr>
 <td>Secrets</td>
@@ -1269,7 +1269,7 @@ around the official image, per
 </tr>
 <tr>
 <td>The namespace enforces <code>restricted</code></td>
-<td>The image runs as uid 1001, needs no capability, and writes only Next.js' cache, which is an <code>emptyDir</code> next to <code>/tmp</code></td>
+<td>The image runs as a non-root user, needs no capability, and writes only Next.js' cache, which is an <code>emptyDir</code> next to <code>/tmp</code></td>
 </tr>
 <tr>
 <td><code>automountServiceAccountToken: false</code></td>
@@ -1288,16 +1288,12 @@ around the official image, per
 <td>No phone-home: no version check, no usage report, no favicon fetch for each tracked site. The egress policy allows nothing outside the cluster, so these are what keep the log free of drops</td>
 </tr>
 <tr>
-<td>Two replicas, a hard spread across nodes, a <code>PodDisruptionBudget</code></td>
+<td>More than one replica, a hard spread across nodes, a <code>PodDisruptionBudget</code></td>
 <td>Nothing lives on the pod and the sessions are JWTs signed by the shared <code>APP_SECRET</code>, so a second instance keeps the tracker up through a Kured drain and an image bump; the migrations at start take a Postgres advisory lock, so two pods starting together do not race</td>
 </tr>
 <tr>
 <td>Probes on <code>/api/heartbeat</code>, a long <code>startupProbe</code></td>
 <td>The first start runs the Prisma migrations before the server answers</td>
-</tr>
-<tr>
-<td><code>revisionHistoryLimit: 2</code></td>
-<td>Superseded ReplicaSets keep their Trivy config-audit reports until garbage collection; the default keeps ten</td>
 </tr>
 <tr>
 <td><code>HTTPRoute</code> targets <code>authentik-server</code>, not the app</td>
@@ -1327,16 +1323,16 @@ rollout and debugging are in
 <td><a href="https://homelab.wlkr.ch/platform/security-policies/#what-every-policy-contains">Shared rules</a> keep database traffic working</td>
 </tr>
 <tr>
-<td>Authentik on 3000; deny local pod callers</td>
+<td>Authentik on the app's port; deny local pod callers</td>
 <td>The outpost proxies tracker and dashboard requests; neither the Gateway nor local pods supply client IPs directly</td>
 </tr>
 <tr>
-<td>Ingress from Prometheus on 9187, <code>GET /metrics</code> only</td>
+<td>Ingress from Prometheus on the exporter's port, <code>GET /metrics</code> only</td>
 <td>The database's metrics. Umami itself exposes none</td>
 </tr>
 <tr>
-<td>Ingress from <code>cnpg-system</code> on 8000</td>
-<td>The operator polls the instance manager there; without the rule the <code>Cluster</code> never goes Healthy and the sync deadlocks. See <a href="../conventions/#sync-stuck-on-the-database">Sync stuck on the database</a></td>
+<td>Ingress from <code>cnpg-system</code> on the instance manager's status port</td>
+<td><a href="../conventions/#sync-stuck-on-the-database">Sync stuck on the database</a></td>
 </tr>
 <tr>
 <td>Egress to the namespace only</td>
@@ -1344,13 +1340,13 @@ rollout and debugging are in
 </tr>
 <tr>
 <td>Egress from the database's pods to <code>kube-apiserver</code></td>
-<td>The instance manager reports its status there, and its liveness check fails otherwise; the operator's join and initdb Jobs read the <code>Cluster</code> before they start, see <a href="../conventions/#sync-stuck-on-the-database">Sync stuck on the database</a>. The object store for WAL and base backups is the platform's <code>cnpg-backups</code> policy, see <a href="https://homelab.wlkr.ch/platform/cloudnative-pg/#backups">CloudNativePG → Backups</a></td>
+<td><a href="../conventions/#sync-stuck-on-the-database">Sync stuck on the database</a></td>
 </tr>
 </tbody>
 </table>
 <h3 id="secrets">Secrets<a class="headerlink" href="#secrets" title="Permanent link">&para;</a></h3>
-<p><code>kv/umami/config</code> holds two values, 64 hex characters each as Umami documents
-them, written once by the <code>PushSecret</code> in <code>secrets.yaml</code> and never
+<p><code>kv/umami/config</code> holds two values, hex strings as Umami documents them,
+written once by the <code>PushSecret</code> in <code>secrets.yaml</code> and never
 overwritten — see <a href="https://homelab.wlkr.ch/platform/openbao/#generated-secrets">Generated secrets</a>.</p>
 <table>
 <thead>
@@ -1409,6 +1405,10 @@ page there.</p>
 <td><code>overrides/partials/integrations/analytics/custom.html</code>, wired by <code>[project.extra.analytics] provider = "custom"</code> in <code>zensical.toml</code></td>
 </tr>
 <tr>
+<td><a href="../wlkr-ch/">wlkr.ch</a></td>
+<td>The <code>&lt;head&gt;</code> of <code>index.html</code> in <a href="https://github.com/JanWelker/homelab-apps/blob/main/wlkr-ch/site.yaml"><code>wlkr-ch/site.yaml</code></a></td>
+</tr>
+<tr>
 <td>A SvelteKit or Vite site on GitHub Pages</td>
 <td><code>src/app.html</code> or <code>index.html</code></td>
 </tr>
@@ -1426,7 +1426,7 @@ appears within seconds.</p>
 <h2 id="pitfalls">Pitfalls<a class="headerlink" href="#pitfalls" title="Permanent link">&para;</a></h2>
 <div class="admonition warning">
 <p class="admonition-title">Two logins, and the tracker paths behind neither</p>
-<p>Browser users authenticate twice, and <code>/script.js</code> and <code>/api/send</code> are behind neither login; the collect endpoint accepts nothing but page views and events for a known website ID. See <a href="https://homelab.wlkr.ch/platform/authentik/#pitfalls">Authentik → Pitfalls</a>.</p>
+<p>Browser users authenticate twice, and <code>/script.js</code> and <code>/api/send</code> are behind neither login; see <a href="https://homelab.wlkr.ch/platform/authentik/#pitfalls">Authentik → Pitfalls</a>. The collect endpoint accepts nothing but page views and events for a known website ID.</p>
 </div>
 <ul>
 <li><strong>A visit shows the cluster's country, or none.</strong> Umami takes the visitor
