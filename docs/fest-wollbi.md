@@ -19,7 +19,7 @@ This page holds what differs; every other row is on the advent page.
 | URL | [fest.wollbi.ch](https://fest.wollbi.ch) — public, no login |
 | Authentication | Payload signs editors in through Authentik over OIDC, members of `wollbi-editors` only; no local accounts; `/seed` redirects to `/` |
 | Storage | A PVC for what editors upload after the seed |
-| Database | CloudNativePG `Cluster` `fest-wollbi-db` |
+| Database | CloudNativePG `Cluster` `fest-wollbi-db`, WAL-archived with a nightly base backup ([Point-in-time restore](https://homelab.wlkr.ch/platform/cloudnative-pg/#point-in-time-restore)) |
 | Secrets | `kv/fest-wollbi/config`, `kv/fest-wollbi/seed` and `kv/fest-wollbi/oidc` in OpenBao |
 | Files | [`fest-wollbi/`](https://github.com/JanWelker/homelab-apps/tree/main/fest-wollbi) |
 
@@ -81,6 +81,5 @@ The seed log reads as on
 ## Pitfalls
 
 The [Wollbi Adventsfenster pitfalls](advent-wollbi.md#pitfalls) on the
-second domain, migrations and restores apply here too. One more:
-
-- **Deleting `kv/fest-wollbi/config` logs the editors out.**
+second domain, the migrations, the restores and deleting
+`kv/fest-wollbi/config` apply here too.

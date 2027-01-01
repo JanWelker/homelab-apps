@@ -37,9 +37,8 @@ Here, the author's values sit in:
 
 ## Adding an application
 
-Read [the conventions](docs/conventions.md) first. The step-by-step version is
-[Adding a Workload](https://homelab.wlkr.ch/development/add-workload/) in the
-platform documentation.
+The steps are on the
+[documentation home page](https://homelab-apps.wlkr.ch/#adding-one).
 
 A new application needs a page in `docs/`, registered in `zensical.toml` under
 `nav` and under `plugins.llmstxt.sections` (which builds `llms.txt` for LLM
