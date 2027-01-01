@@ -6,9 +6,11 @@ description: "The rules every application directory in this repository follows, 
 
 Rules every directory in this repository follows, each with its reason.
 [Adding a Workload](https://homelab.wlkr.ch/development/add-workload/) in the
-platform documentation has the templates. `tests/test_conventions.py` holds
-the render to them on every pull request, and the platform's admission
-policies judge it in the same `Server Dry Run` workflow.
+platform documentation has the step-by-step; an existing application
+directory is the template. `tests/test_conventions.py` holds the render to
+the rules it can check on every pull request, each failure naming its rule;
+review holds the rest. The platform's admission policies judge the render in
+the same `Server Dry Run` workflow.
 
 ## Structure
 
@@ -50,7 +52,7 @@ needs the `apps` project's `sourceRepos` and the repo-server's egress policy
 extended in the platform first, or the Application reads `ComparisonError`
 ([Projects](https://homelab.wlkr.ch/platform/argocd/#projects)).
 
-The repository owner's own chart wrapping their own image is allowed, as with the Flowscape images and the `agent-mooring` chart.
+The repository owner's own charts and images are allowed, including those published from `somuch-cloud/extractor.cafe`, as with the Flowscape images and the `agent-mooring` chart.
 
 Pin every version. No `latest`, no floating tags. Renovate moves them; release
 age and schedule come from the shared preset `renovate.json` extends
@@ -132,7 +134,8 @@ each `claude-<session>` and refuses it from here; see
 
 A plain `NetworkPolicy` blocks kubelet probes. Allow probes with
 `fromEntities: [host, remote-node]`, user traffic as below, and the namespace
-itself in both directions (`fromEndpoints: [{}]`, `toEndpoints: [{}]`).
+itself in both directions (`fromEndpoints: [{}]`, `toEndpoints: [{}]`), as
+two policies named exactly `default-ingress` and `default-egress`.
 Use `toFQDNs` for named external destinations. Omit DNS rules: the platform
 already sends every pod's lookups through the proxy — see
 [Security Policies → Cluster-wide rules](https://homelab.wlkr.ch/platform/security-policies/#cluster-wide-rules).
@@ -176,10 +179,9 @@ The OIDC provider's blueprint lives in the platform repository, because a
 blueprint has full access to Authentik; see
 [Authentik → Where a blueprint lives](https://homelab.wlkr.ch/platform/authentik/#where-a-blueprint-lives).
 The client credentials are generated here, by the generator and `PushSecret`
-in the application's `secrets.yaml` (rule 7), and read on Authentik's side by
-an `ExternalSecret` there, where the outpost's provider list and any
-`referencegrant.yaml` entry also live, so going behind SSO is deliberately two
-pull requests.
+in the application's `secrets.yaml` (rule 7), so going behind SSO is
+deliberately two pull requests; the platform side is
+[Authentik → Adding an application](https://homelab.wlkr.ch/platform/authentik/#adding-an-application).
 
 Because blueprint discovery is asynchronous, anything that configures itself
 against the provider must tolerate it not existing yet: fail soft and log.
@@ -242,7 +244,7 @@ repositories diff and apply the same way.
 ### 9. Pods
 
 - **No CPU limit**, as on the
-  [platform](https://homelab.wlkr.ch/platform/#components): a limit throttles
+  [platform](https://homelab.wlkr.ch/platform/#resource-sizing): a limit throttles
   the pod even on an idle node, and the request already ranks it under
   contention.
 - **`automountServiceAccountToken: false`**, on the pod or its
@@ -252,6 +254,9 @@ repositories diff and apply the same way.
 - **A Job sets `activeDeadlineSeconds` and `ttlSecondsAfterFinished`**: a
   hung run otherwise holds its sync or skips the CronJob's next run, and a
   failed Job keeps `KubeJobFailed` firing after later runs succeed.
+- **A Deployment lowers `revisionHistoryLimit`** below the default:
+  superseded ReplicaSets keep their Trivy config-audit reports until garbage
+  collection, so fewer kept means fewer stale findings.
 
 ## What you do not have to write
 
@@ -280,7 +285,7 @@ away, which covers less than you might expect:
 | Every rule's `matches`, the catch-all's `PathPrefix /` included, once a route has more than one rule | forgives a missing `matches` only on the first rule |
 
 A route that leaves either out reports `OutOfSync` forever while working
-fine. `sectionName` on the `parentRefs` entry picks the listener, and a
+fine. Every `parentRefs` entry also names a `sectionName`, which picks the listener, and a
 listener pins one hostname pattern, so the wollbi sites name their own; the
 table is [Gateway API → Configuration](https://homelab.wlkr.ch/platform/gateway-api/#configuration).
 
@@ -353,7 +358,8 @@ finishes never applies the rule that would unblock it.
 
 Deleting the directory alone orphans everything: the generated Application has
 no resources finalizer, and Argo CD reads `Prune=false` off the live
-Namespace. Removal takes three merges, each synced before the next.
+Namespace. Removal takes three merges, each synced before the next, then
+the backups are deleted by hand.
 
 1. **Cascade.** Add the finalizer to `application.yaml` and drop `Prune=false`
    from `namespace.yaml`; the rule 4 test lets an application that carries the
@@ -376,20 +382,26 @@ Namespace. Removal takes three merges, each synced before the next.
 3. **Remove the platform side** in `homelab`: the Authentik provider and
    application turn `state: absent`, and the outpost entry, the
    `ReferenceGrant` namespace, the outpost's egress rule, the OpenBao paths and
-   any Tetragon or Trivy exception written for the application go. A later PR
-   drops the `state: absent` entries once Authentik no longer has the objects.
+   any Tetragon or Trivy exception written for the application go, and its
+   namespace leaves the `openbao-apps` list in
+   `payload/platform/openbao/cluster-secret-store.yaml`, after which the
+   operator runs `make bao-policies`. A later PR drops the `state: absent`
+   entries once Authentik no longer has the objects.
 
     ```bash
     kubectl -n authentik exec deploy/authentik-worker -- ak shell -c \
       "from authentik.core.models import Application; print(Application.objects.filter(slug='<app>').count())"
     ```
 
-4. **Delete the backups**, which nothing prunes: the database prefix in
-   `offsite` here, and Velero's Kopia data per
+4. **Delete the backups**, which nothing prunes and no merge covers: the
+   database prefix in `offsite` here, and Velero's Kopia data per
    [Velero → Removing a deleted workload](https://homelab.wlkr.ch/platform/velero/#removing-a-deleted-workload).
-   The prefix user's keys went with the namespace, so use the bucket owner's,
-   `rook-ceph-object-user-object-store-offsite-reader` in `rook-ceph`.
+   The prefix user's keys went with the namespace, so run the
+   [Ceph S3 access](https://homelab.wlkr.ch/operations/backups/#ceph-s3-access)
+   block, which takes the keys of `offsite-reader`, the bucket's owner. List,
+   then remove:
 
     ```bash
-    aws s3 rm s3://offsite/<app>.db/ --recursive
+    ceph_s3 s3 ls s3://offsite/<app>.db/ --recursive
+    ceph_s3 s3 rm s3://offsite/<app>.db/ --recursive
     ```

@@ -70,6 +70,6 @@ and the one hostname are
 
 ## Adding one
 
-Read [Conventions](conventions.md) first. The step-by-step version
-is [Adding a Workload](https://homelab.wlkr.ch/development/add-workload/) in the
-platform documentation.
+Read [Conventions](conventions.md) first. The step-by-step is
+[Adding a Workload](https://homelab.wlkr.ch/development/add-workload/) in the
+platform documentation; an existing application directory is the template.

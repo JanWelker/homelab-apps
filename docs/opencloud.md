@@ -27,7 +27,7 @@ The values in `opencloud/deployment.yaml` that are not self-explanatory:
 
 | Setting | Why |
 | --- | --- |
-| `opencloudeu/opencloud-rolling`, not the production `opencloudeu/opencloud` | Rolling ships every three weeks on a current Alpine; the production line gets a release about every six months, and its image carried a fixable critical in an Alpine package that the [image-scan gate](conventions.md#2-official-upstream-sources-only) refuses. Move to the production line at a release that passes the gate. Either way a major bump waits for a human |
+| `opencloudeu/opencloud-rolling`, not the production `opencloudeu/opencloud` | Rolling ships more often on a current Alpine, so it passes the [image-scan gate](conventions.md#2-official-upstream-sources-only) more reliably: the production line's slower releases can fail it on a fixable critical in the base image. Move to the production line at a release that passes the gate. Either way a major bump waits for a human |
 | `args: ["server"]`, no `init` | `opencloud init` only writes random secrets and IDs into `opencloud.yaml`. Every one of them arrives as an environment variable from `opencloud-env` instead, so `/etc/opencloud` is an emptyDir and the pod carries nothing a backup would have to protect |
 | `strategy: Recreate`, one replica | The volume is `ReadWriteOnce`, and PosixFS in non-collaborative mode tolerates one writer |
 | `runAsUser: 1000`, `fsGroup: 1000`, read-only root, the namespace enforces `restricted` | The image runs as that user and writes only under `/var/lib/opencloud`, `/etc/opencloud` and `/tmp`, the last two emptyDirs |
@@ -43,16 +43,18 @@ The values in `opencloud/deployment.yaml` that are not self-explanatory:
 | `PROXY_ROLE_ASSIGNMENT_DRIVER=oidc` on the `groups` claim, `GRAPH_ASSIGN_DEFAULT_USER_ROLE=false` | The role comes from Authentik group membership, and a user in neither group gets no role and no access; see [Usage](#usage) |
 | `STORAGE_USERS_ID_CACHE_STORE=nats-js-kv` | PosixFS requires the NATS key-value store for its id cache; the embedded NATS provides it |
 | `FRONTEND_CHECK_FOR_UPDATES=false` | The web frontend's version check is the one outbound call the server makes on its own. Nothing phones home, the same rule as every platform component |
-| `PROXY_DEBUG_ADDR=0.0.0.0:9205` | Every service in the binary has a debug port; the proxy's carries the request metrics, the health endpoints and the one `ServiceMonitor` |
-| `HTTPRoute` on `infra-gateway`, not `apps-gateway` | Only `apps-gateway` gets a public DNS record. Phones sync on the LAN and the VPN; moving to the public gateway is one route change |
+| `PROXY_DEBUG_ADDR` | Every service in the binary has a debug port; the proxy's carries the request metrics, the health endpoints and the one `ServiceMonitor` |
+| `HTTPRoute` on `infra-gateway`, not `apps-gateway` | [Only `apps-gateway` is published](conventions.md#what-you-do-not-have-to-write). Phones sync on the LAN and the VPN; moving to the public gateway is one route change |
 
 ### Storage
 
 PosixFS keeps the files on the volume in the tree the user sees, with the
 metadata in xattrs, which ext4 provides, and versions, trash and the search
-index beside them. One volume holds the whole instance, so the nightly
-[Velero snapshot](https://homelab.wlkr.ch/operations/backups/) is a complete
-copy, and a restore is readable with `ls`. The driver's non-collaborative
+index beside them. One volume holds the whole instance, so its
+[nightly snapshot](conventions.md#what-you-do-not-have-to-write) is a complete
+copy, restored as in
+[Velero restore](https://homelab.wlkr.ch/operations/backups/#velero-restore),
+and readable with `ls`. The driver's non-collaborative
 mode requires that nothing else writes to the tree, which a single
 Deployment on a `ReadWriteOnce` volume guarantees.
 
@@ -62,7 +64,7 @@ buckets here, and upstream documents no migration into or out of it.
 
 Upstream's backup guidance is to stop the instance first. The RBD snapshot
 is crash-consistent instead: metadata is written per operation on the same
-filesystem, and the nightly [Velero](https://homelab.wlkr.ch/platform/velero/) run sees no sync traffic. The search index
+filesystem, and the [Velero](https://homelab.wlkr.ch/platform/velero/) run sees no sync traffic. The search index
 is rebuilt if it disagrees after a restore; nothing is lost.
 
 ### OIDC
@@ -114,10 +116,10 @@ shape is [Conventions → Ship a `CiliumNetworkPolicy`](conventions.md#5-ship-a-
 | Rule | Why |
 | --- | --- |
 | Ingress from the namespace, from `host` and `remote-node`; egress to the namespace | The rules every policy carries: [What every policy contains](https://homelab.wlkr.ch/platform/security-policies/#what-every-policy-contains) |
-| Ingress from `ingress` on 9200 | The Gateway reaches the server directly; OpenCloud handles its own login, and the desktop and mobile clients arrive the same way |
-| Ingress from Prometheus on 9205, `GET /metrics` only | The proxy's metrics; the health endpoints on the same port are the kubelet's, covered by `host` and `remote-node` |
-| Egress from the server to the Authentik server pods on 9000 | Discovery, the signing keys and the token endpoint go to `auth.k8s.wlkr.ch`, which resolves to the Gateway's own address, private but `world` to Cilium. The Gateway's Envoy then checks this policy against the Authentik pod it picks and answers 403 itself when that pod is not listed, so both the name and the pod are allowed |
-| Egress from the server to `auth.k8s.wlkr.ch` on 443 | The other half of the same path. Hubble records one dropped SYN to this name at each pod start: the first packet after a fresh DNS answer races the FQDN policy update and the retransmit passes, the [known artefact](https://homelab.wlkr.ch/platform/security-policies/#network-policies), not a missing rule |
+| Ingress from `ingress` on the server's port | The Gateway reaches the server directly; OpenCloud handles its own login, and the desktop and mobile clients arrive the same way |
+| Ingress from Prometheus on the proxy's debug port, `GET /metrics` only | The proxy's metrics; the health endpoints on the same port are the kubelet's, covered by `host` and `remote-node` |
+| Egress from the server to the Authentik server pods | Discovery, the signing keys and the token endpoint go to `auth.k8s.wlkr.ch`, which the Gateway serves: its Envoy checks the caller against the backend pod too and answers 403 itself when it is not listed, see [What every policy contains](https://homelab.wlkr.ch/platform/security-policies/#what-every-policy-contains) |
+| Egress from the server to `auth.k8s.wlkr.ch` | The other half of the same path. Hubble records one dropped SYN to this name at each pod start: the first packet after a fresh DNS answer races the FQDN policy update and the retransmit passes, the [known artefact](https://homelab.wlkr.ch/platform/security-policies/#network-policies), not a missing rule |
 
 No app store, no update check, no mail, no object store: the search index
 and NATS run inside the process.
@@ -149,7 +151,7 @@ curl -s https://cloud.infra.k8s.wlkr.ch/.well-known/openid-configuration | jq -r
 
 The pod is `Running`, every `PushSecret` and the `ExternalSecret` are
 `Ready`, and the issuer printed is `https://auth.k8s.wlkr.ch/`. After a
-first start, the `idm.boltdb` on the volume is larger than the 32 KiB of an
+first start, the `idm.boltdb` on the volume is larger than an
 empty Bolt file; see [Pitfalls](#pitfalls).
 
 ```bash
